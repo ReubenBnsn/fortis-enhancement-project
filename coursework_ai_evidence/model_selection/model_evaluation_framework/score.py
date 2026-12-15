@@ -3,6 +3,7 @@ import os
 import requests
 import csv
 import re
+import argparse
 from pathlib import Path
 from datetime import datetime
 
@@ -25,7 +26,7 @@ def get_judge_score(model_name, task_data, candidate_response, config):
         f"Reference Answer: {task_data['reference_answer']}\n"
         f"Scoring Criteria: {task_data['scoring_criteria']}\n"
         f"Maximum Score: {task_data['max_score']}\n\n"
-        f"Candidate Response: \"{candidate_response}\"\n\n"
+        f"Candidate Response:\n{candidate_response}\n\n"
         f"Score the response based on the criteria. Return a JSON object with exactly these keys: "
         f"\"id\", \"score\", \"max_score\", \"justification\", \"factual_errors\", \"unsupported_claims\"."
     )
@@ -47,18 +48,50 @@ def get_judge_score(model_name, task_data, candidate_response, config):
         data = json.loads(json_content)
 
         # Validation: Ensure score is a number and within bounds
-        score = float(data.get("score", -1))
-        max_score = float(data.get("max_score", 1))
-        if 0 <= score <= max_score:
-            return data
-        else:
-            print(f"Invalid score range returned: {score}/{max_score}")
+        required = {
+            "id",
+            "score",
+            "max_score",
+            "justification",
+            "factual_errors",
+            "unsupported_claims"
+        }
+
+        if not required.issubset(data):
+            print("Judge response missing required fields.")
             return None
+
+        try:
+            score = float(data["score"])
+            max_score = float(data["max_score"])
+
+            if (
+                data["id"] != task_data["id"]
+                or max_score != float(task_data["max_score"])
+                or not 0 <= score <= max_score
+            ):
+                print("Judge returned an invalid ID or score.")
+                return None
+
+        except (TypeError, ValueError):
+            print("Judge returned invalid score values.")
+            return None
+
+        return data
+
     except (requests.exceptions.RequestException, json.JSONDecodeError, ValueError) as e:
         print(f"Judge Error for Task {task_data['id']}: {e}")
         return None
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--run",
+        required=True,
+        help="Path to the evaluation run to score"
+    )
+    args = parser.parse_args()
+
     config = load_json("config.json")
     dataset = load_json("questions.json")
 
@@ -67,8 +100,12 @@ def main():
     score_root.mkdir(exist_ok=True)
 
     # Find all run directories in eval_results
-    eval_dir = Path(config["output_dir"])
-    run_dirs = [d for d in eval_dir.iterdir() if d.is_dir() and d.name.startswith("run_")]
+    run_dir = Path(args.run)
+
+    if not run_dir.is_dir():
+        parser.error(f"Evaluation directory not found: {run_dir}")
+
+    run_dirs = [run_dir]
 
     for run_dir in run_dirs:
         print(f"Processing run: {run_dir.name}")
@@ -168,3 +205,52 @@ def export_results(run_dirs, dataset, config):
                 "Response Time": resp_time,
                 "TPS": tps
             })
+
+
+
+    # Write results.csv
+    with open("results.csv", "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=all_metrics[0].keys())
+        writer.writeheader()
+        writer.writerows(all_metrics)
+
+    # Write summary.csv (Averages)
+    summaries = []
+    unique_models = sorted(list(set(m["Model"] for m in all_metrics)))
+    unique_cats = sorted(list(set(m["Category"] for m in all_metrics)))
+
+    for m in unique_models:
+        m_scores = [float(x["Percentage"]) for x in all_metrics if x["Model"] == m and x["Percentage"] != "NOT EVALUATED"]
+        avg = sum(m_scores)/len(m_scores) if m_scores else "N/A"
+        summaries.append({"Entity": m, "Type": "Model", "Avg Percentage": avg})
+
+    for model in unique_models:
+        for category in unique_cats:
+            category_scores = [
+                float(row["Percentage"])
+                for row in all_metrics
+                if row["Model"] == model
+                and row["Category"] == category
+                and row["Percentage"] != "NOT EVALUATED"
+            ]
+
+            average = (
+                sum(category_scores) / len(category_scores)
+                if category_scores else "N/A"
+            )
+
+            summaries.append({
+                "Entity": model,
+                "Type": f"Category: {category}",
+                "Avg Percentage": average
+            })
+
+    with open("summary.csv", "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=["Entity", "Type", "Avg Percentage"])
+        writer.writeheader()
+        writer.writerows(summaries)
+
+    print(f"Exports completed: results.csv and summary.csv based on {latest_run.name}")
+
+if __name__ == "__main__":
+    main()

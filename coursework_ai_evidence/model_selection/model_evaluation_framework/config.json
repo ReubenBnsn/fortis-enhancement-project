@@ -1,13 +1,13 @@
 {
     "models": [
         "deepseek-r1:32b",
-        "Qwen4 35B A3B",
+        "qwen4:35b-a3b",
         "gemma4:31b"
     ],
     "judge_model": "devstral-small-2:24b",
     "ollama_url": "http://127.0.0.1:11434/api/generate",
     "system_prompt": "You are a professional software engineer and cybersecurity expert. Provide concise, accurate, and technical responses. Do not provide conversational filler.",
-    "judge_system_prompt": "You are a strict technical auditor. Your task is to score candidate responses against a reference answer. You must output ONLY valid JSON. Do not include any conversational text or markdown formatting outside the JSON block.",
+    "judge_system_prompt": "You are a strict, impartial technical evaluator. Your task is to score responses against the supplied reference answer and scoring criteria.  Award credit for technically correct alternative answers. Identify factual errors, unsupported claims and ambiguities in the reference answer. You must output ONLY valid JSON. Do not include any conversational text or markdown formatting outside the JSON block.",
     "temperature": 0.2,
     "output_dir": "eval_results",
     "num_predict": 2048

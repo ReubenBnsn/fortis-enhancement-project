@@ -98,9 +98,6 @@ def main():
         run_dir = os.path.join(config["output_dir"], f"run_{timestamp}")
         os.makedirs(run_dir, exist_ok=True)
 
-        models = config["models"]
-        questions = dataset
-
     models = config["models"]
     questions = dataset
     
