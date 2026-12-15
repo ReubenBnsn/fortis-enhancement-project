@@ -1,0 +1,11 @@
+{
+    "models": [
+        "deepseek-r1:32b",
+        "Qwen4 35B A3B",
+        "gemma4:31b"
+    ],
+    "ollama_url": "http://127.0.0.1:11434/api/generate",
+    "system_prompt": "You are a professional software engineer and cybersecurity expert. Provide concise, accurate, and technical responses. Do not provide conversational filler.",
+    "temperature": 0.2,
+    "output_dir": "eval_results"
+}

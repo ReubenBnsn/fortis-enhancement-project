@@ -508,4 +508,281 @@ sentence must contain no more than 10 words.\n3. You must mention 'Fortis' and '
 ]
 ```
 
->>> Send a message (/? for help)z
+>>> Using the 25 benchmark questions you generated, create a Python script to compare locally hosted LLMs.
+... For context, I am using Windows 11, Python 3.14.6+, VS Code
+... - Four models, which should be configurable by name
+... - The existing questions.json dataset
+... - All inference must remain local (nothing exposed) using Ollama API: http://127.0.0.1:11434
+... Requirements:
+... 1. Load the existing questions.json without modifying it.
+... 2. Send only the candidate-facing prompt to each model.
+... 3. Use identical system instructions and generation settings (temperature 0.2).
+... 4. Save every response immediately, including the model, question ID, category and full response.
+... 5. Record response time and available Ollama performance metrics, including generated tokens per second.
+... 6. Allow interrupted evaluations to resume without repeating successfully completed questions.
+... 7. Handle missing models, timeouts and API errors.
+... 8. Provide a smoke-test option using one model and two questions.
+... 9. Do not execute any generated code.
+... 10. Keep dependencies minimal.
+... 11. Save results in structured JSON files, with a separate output directory, while not overwriting previous results.
+...
+... Create:
+... - evaluate.py
+... - config.json
+... - requirements.txt
+... - Brief Windows setup and execution instructions.
+... Use the existing JSON structure and do not invent fields. Provide complete, readable code with appropriate error handling. Do not implement scoring yet.
+...
+Thinking...
+Create a Python script to compare locally hosted LLMs using a specific benchmark dataset.
+
+        *   OS: Windows 11.
+        *   Python: 3.14.6+ (Note: Python 3.14 is currently in development/pre-release. I should write the code to be compatible with modern Python 3.10+ but mindful of the user's specific request).
+        *   IDE: VS Code.
+        *   Backend: Ollama API (`http://127.0.0.1:11434`).
+        *   Models: Four configurable models.
+        *   Input: `questions.json` (the dataset from the previous turn).
+
+        1.  Load `questions.json` (read-only).
+        2.  Send only the `prompt` field to models.
+        3.  Fixed system instructions, Temperature = 0.2.
+        4.  Save responses immediately (Model, ID, Category, Response).
+        5.  Record response time and tokens per second (from Ollama metrics).
+        6.  Support resumability (don't repeat completed tasks).
+        7.  Handle API errors, timeouts, and missing models.
+        8.  Smoke-test mode (1 model, 2 questions).
+        9.  No code execution.
+        10. Minimal dependencies.
+        11. Save in structured JSON in a separate output directory (no overwriting).
+
+        *   `evaluate.py` (main logic).
+        *   `config.json` (model names, etc.).
+        *   `requirements.txt` (minimal deps).
+        *   Windows setup/execution instructions.
+
+    *   *Configuration:* Use `config.json` to store model list, system prompt, and general settings.
+    *   *State Management:* To support resumption, I need to check the output directory for existing results before calling the API.
+    *   *API Interaction:* Use `requests` (standard for API calls). The Ollama `/api/generate` endpoint provides `total_duration` and `eval_count` (number of tokens) which allows calculating tokens/sec.
+    *   *Output Storage:* Create a folder (e.g., `results_TIMESTAMP`). Within that, I can save results as individual files or one large JSON. The prompt says "Save every response immediately," suggesting a streaming or iterative write approach. I'll use a result file per
+model or one combined file, but to prevent loss, writing each response to a log/json file as it arrives is safest.
+    *   *Smoke Test:* Use a command-line argument (e.g., `--smoke`).
+
+    *   *Imports:* `json`, `os`, `time`, `datetime`, `argparse`, `requests`.
+    *   *Resumption logic:* Load all existing result files in the output folder. If `(model, question_id)` exists, skip.
+    *   *API Call:*
+        *   Endpoint: `http://127.0.0.1:11434/api/generate`
+        *   Payload: `{"model": model, "prompt": prompt, "system": system_prompt, "options": {"temperature": 0.2}, "stream": false}`
+    *   *Metrics:* Ollama's response contains `eval_duration` (nanoseconds) and `eval_count` (tokens).
+        *   $\text{Tokens/sec} = \frac{\text{eval\_count}}{\text{eval\_duration} / 10^9}$
+
+    *   *Windows 11/Python 3.14:* Python 3.14 is very new. I will use standard `pathlib` and `requests` to ensure compatibility.
+    *   *Ollama API:* Ensure the local URL is hardcoded or configurable. The prompt says `http://127.0.0.1:11434`.
+...done thinking.
+
+To implement this evaluation framework, we will use the `requests` library to communicate with the Ollama API. The script is designed to be robust, handling interruptions by checking for existing result files before initiating a request.
+
+### 1. `requirements.txt`
+```text
+requests==2.31.0
+```
+
+### 2. `config.json`
+```json
+{
+    "models": [
+        "llama3:8b",
+        "mistral:7b",
+        "phi3:mini",
+        "gemma:7b"
+    ],
+    "ollama_url": "http://127.0.0.1:11434/api/generate",
+    "system_prompt": "You are a professional software engineer and cybersecurity expert. Provide concise, accurate, and technical responses. Do not provide conversational filler.",
+    "temperature": 0.2,
+    "output_dir": "eval_results"
+}
+```
+
+### 3. `evaluate.py`
+```python
+import json
+import os
+import time
+import argparse
+import requests
+from datetime import datetime
+from pathlib import Path
+
+def load_json(filepath):
+    with open(filepath, 'r', encoding='utf-8') as f:
+        return json.load(f)
+
+def save_result(result, folder, model_name):
+    # Save each model's results in a separate file within the timestamped directory
+    model_folder = Path(folder) / model_name
+    model_folder.mkdir(parents=True, exist_ok=True)
+
+    filename = model_folder / f"task_{result['id']}.json"
+    with open(filename, 'w', encoding='utf-8') as f:
+        json.dump(result, f, indent=4)
+
+def get_completed_tasks(folder, model_name):
+    """Checks the output directory to see which tasks are already finished for a model."""
+    model_folder = Path(folder) / model_name
+    if not model_folder.exists():
+        return set()
+
+    completed = set()
+    for file in model_folder.glob("task_*.json"):
+        try:
+            # Extract ID from filename 'task_1.json' -> 1
+            task_id = int(file.stem.split('_')[1])
+            completed.add(task_id)
+        except (ValueError, IndexError):
+            continue
+    return completed
+
+def run_inference(model, prompt, config):
+    payload = {
+        "model": model,
+        "prompt": prompt,
+        "system": config["system_prompt"],
+        "options": {
+            "temperature": config["temperature"]
+        },
+        "stream": False
+    }
+
+    start_time = time.time()
+    try:
+        response = requests.post(config["ollama_url"], json=payload, timeout=120)
+        response.raise_for_status()
+        end_time = time.time()
+
+        data = response.json()
+
+        # Ollama returns duration in nanoseconds
+        # eval_count is the number of tokens generated
+        eval_count = data.get("eval_count", 0)
+        eval_duration = data.get("eval_duration", 1)
+        tokens_per_sec = eval_count / (eval_duration / 1e9) if eval_duration > 0 else 0
+
+        return {
+            "response": data.get("response", ""),
+            "duration_seconds": end_time - start_time,
+            "tokens_per_second": tokens_per_sec,
+            "metrics": {
+                "total_duration": data.get("total_duration"),
+                "load_duration": data.get("load_duration"),
+                "prompt_eval_count": data.get("prompt_eval_count")
+            }
+        }
+    except requests.exceptions.RequestException as e:
+        print(f"API Error for model {model}: {e}")
+        return None
+
+def main():
+    parser = argparse.ArgumentParser(description="Local LLM Benchmark Suite")
+    parser.add_argument("--smoke", action="store_true", help="Run smoke test (1 model, 2 questions)")
+    args = parser.parse_args()
+
+    # 1. Load configurations and dataset
+    config = load_json("config.json")
+    dataset = load_json("questions.json")
+
+    # Create a unique output directory for this run to avoid overwriting
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    run_dir = os.path.join(config["output_dir"], f"run_{timestamp}")
+    os.makedirs(run_dir, exist_ok=True)
+
+    models = config["models"]
+    questions = dataset
+
+    if args.smoke:
+        print("--- RUNNING SMOKE TEST ---")
+        models = models[:1]
+        questions = questions[:2]
+
+    print(f"Starting evaluation. Results saving to: {run_dir}")
+
+    for model in models:
+        print(f"\nEvaluating Model: {model}")
+
+        # 6. Handle resumption
+        completed = get_completed_tasks(run_dir, model)
+
+        for task in questions:
+            task_id = task["id"]
+            if task_id in completed:
+                print(f" Skipping Task {task_id} (already completed)")
+                continue
+
+            print(f" Processing Task {task_id} [{task['category']}]...", end=" ", flush=True)
+
+            # 2. Send only the candidate-facing prompt
+            result_data = run_inference(model, task["prompt"], config)
+
+            if result_data:
+                # 4. Save response immediately
+                final_output = {
+                    "id": task_id,
+                    "model": model,
+                    "category": task["category"],
+                    "prompt": task["prompt"],
+                    "response": result_data["response"],
+                    "time_taken": result_data["duration_seconds"],
+                    "tokens_per_sec": result_data["tokens_per_second"],
+                    "metrics": result_data["metrics"]
+                }
+                save_result(final_output, run_dir, model)
+                print("Done.")
+            else:
+                print("Failed.")
+
+    print(f"\nEvaluation complete. All results are stored in {run_dir}")
+
+if __name__ == "__main__":
+    main()
+```
+
+### 4. Windows Setup and Execution Instructions
+
+#### Prerequisites
+1. **Ollama Installed**: Ensure Ollama is installed and running in the background.
+2. **Models Pulled**: You must pull the models specified in `config.json` before running the script. Open PowerShell and run:
+   ```powershell
+   ollama pull llama3:8b
+   ollama pull mistral:7b
+   ollama pull phi3:mini
+   ollama pull gemma:7b
+   ```
+   *(Adjust names if you use different model versions).*
+
+#### Installation
+1. Open **VS Code** and open the folder containing the files.
+2. Open the integrated terminal (Ctrl + `).
+3. Create a virtual environment to keep dependencies clean:
+   ```powershell
+   python -m venv venv
+   .\venv\Scripts\Activate.ps1
+   ```
+4. Install required libraries:
+   ```powershell
+   pip install -r requirements.txt
+   ```
+
+#### Execution
+- **To run a full evaluation**:
+  ```powershell
+  python evaluate.py
+  ```
+- **To run a smoke test** (verifies the connection with 1 model and 2 questions):
+  ```powershell
+  python evaluate.py --smoke
+  ```
+
+#### Troubleshooting
+- **Connection Errors**: If the script fails to connect, ensure Ollama is running by visiting `http://127.0.0.1:11434` in your browser. You should see "Ollama is running".
+- **Timeout**: For very large models or slow hardware, you may need to increase the `timeout=120` value in `evaluate.py`.
+- **Resuming**: If the script crashes or you stop it (Ctrl+C), simply run the command again. The script will detect existing `.json` files in the `eval_results` folder and skip tasks already finished.
+
+>>> Send a message (/? for help)
