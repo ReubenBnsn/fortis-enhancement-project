@@ -12,7 +12,7 @@ def load_json(filepath):
 
 def save_result(result, folder, model_name):
     # Save each model's results in a separate file within the timestamped directory
-    model_folder = Path(folder) / model_name
+    model_folder = Path(folder) / model_name.replace(":", "_")
     model_folder.mkdir(parents=True, exist_ok=True)
 
     filename = model_folder / f"task_{result['id']}.json"
@@ -21,7 +21,7 @@ def save_result(result, folder, model_name):
 
 def get_completed_tasks(folder, model_name):
     """Checks the output directory to see which tasks are already finished for a model."""
-    model_folder = Path(folder) / model_name
+    model_folder = Path(folder) / model_name.replace(":", "_")
     if not model_folder.exists():
         return set()
 
