@@ -786,3 +786,387 @@ if __name__ == "__main__":
 - **Resuming**: If the script crashes or you stop it (Ctrl+C), simply run the command again. The script will detect existing `.json` files in the `eval_results` folder and skip tasks already finished.
 
 >>> Send a message (/? for help)
+
+>>>
+...
+... Extend my existing Python evaluation framework to score responses collected from locally hosted LLMs.
+...
+... Stage 1 is complete and working. Do not rewrite or modify the existing response collection functionality.
+...
+... Context: Windows 11, Python 3.14, Ollama API: http://127.0.0.1:11434, 25 questions stored in questions.json, Candidate responses stored as individual JSON files, All inference must remain local.
+...
+... Requirements:
+...
+... 1. Score the 18 non-coding questions using a separate, configurable local Ollama model as an LLM judge.
+...
+... 2. For each response, provide the judge with:
+...    - Candidate-facing question
+...    - Reference answer
+...    - Scoring criteria
+...    - Maximum score
+...    - Anonymous candidate response
+...
+... 3. Do not reveal candidate model identities to the judge.
+...
+... 4. Require structured JSON output containing:
+...    - Question ID
+...    - Score
+...    - Maximum score
+...    - Brief justification
+...    - Identified factual errors
+...    - Unsupported claims
+...
+... 5. Validate the judge's output and reject invalid scores.
+...
+... 6. Save individual scoring results immediately.
+...
+... 7. Support resuming interrupted scoring without repeating successfully completed assessments.
+...
+... 8. Allow scoring to be rerun without repeating candidate model inference.
+...
+... 9. Export results.csv and summary.csv containing:
+...    - Model
+...    - Question ID
+...    - Category
+...    - Score
+...    - Maximum score
+...    - Percentage
+...    - Response time
+...    - Tokens per second
+...
+... 10. Calculate average percentage scores for each model and each category.
+...
+... 11. Mark unscored questions as NOT EVALUATED. Never invent scores or treat missing scores as zero.
+...
+... 12. Keep dependencies minimal and preserve the existing folder structure.
+...
+... 13. Handle unavailable judge models, API timeouts and malformed judge responses.
+...
+... 14. Do not execute model-generated Python code. Coding questions will be evaluated separately.
+...
+... Create a separate score.py file where possible.
+...
+... Provide only new or modified files and brief Windows PowerShell instructions.
+...
+... Do not claim the scoring system has been tested.
+...
+Thinking...
+Extend a Python evaluation framework to score responses.
+Windows 11, Python 3.14, Ollama local API.
+`questions.json` (25 items), candidate responses (individual JSON files in `eval_results/run_XXXX/model_name/task_X.json`).
+
+        *   Score 18 non-coding questions using a local Ollama LLM judge.
+        *   Judge inputs: Question, Ref Answer, Criteria, Max Score, Anon Candidate Response.
+        *   Blind scoring (no model identities).
+        *   Judge output: Structured JSON (ID, Score, Max Score, Justification, Factual Errors, Unsupported Claims).
+        *   Validation of judge output (reject invalid scores).
+        *   Immediate saving of results.
+        *   Resumable process.
+        *   Separate scoring from inference (don't redo inference).
+        *   CSV Export: `results.csv` and `summary.csv`.
+        *   Metrics: Average % per model, average % per category.
+        *   Handling "NOT EVALUATED" for missing scores.
+        *   Minimal dependencies.
+        *   No execution of code.
+        *   Separate `score.py`.
+        *   Provide only new/modified files + PowerShell instructions.
+
+    *   The existing system saves results as: `eval_results/run_{timestamp}/{model_name}/task_{id}.json`.
+    *   The scoring system needs to:
+        1.  Iterate through these folders.
+        2.  Identify which are non-coding tasks (based on `questions.json`).
+        3.  Call the Judge LLM.
+        4.  Save the judge's score (perhaps in a new folder or alongside the response). Let's create a `scores/run_{timestamp}/` directory to keep output separated from input.
+
+    *   Judge prompt needs to be very strict. Use "system prompt" to enforce JSON.
+    *   Judge should receive only the necessary parts of `questions.json` and the candidate response.
+    *   Need a parser to extract JSON from the LLM response (often LLMs wrap JSON in markdown blocks).
+
+    *   `judge_model`: configurable in `config.json` or a separate file. I'll add it to `config.json`.
+    *   `judge_url`: same as the generate endpoint.
+
+    *   *Setup:* Load `config.json`, `questions.json`.
+    *   *Iteration:* Find all `run_` folders in `eval_results`. For each, find model folders.
+    *   *Filtering:* Only process tasks where `category` != "Python coding and debugging".
+    *   * Judge Loop:*
+        *   Load candidate response.
+        *   Prepare prompt (including Ref Answer and Scoring Criteria).
+        *   Request JSON from judge.
+        *   Parse and validate (Score must be $\le$ Max Score and a number).
+        *   Save result immediately.
+    *   *CSV Generation:*
+        *   Aggregate all scores.
+        *   Calculate averages.
+        *   Write to `results.csv` and `summary.csv`.
+
+    *   *JSON Parsing:* `json.loads()` can fail. Use a regex or a simple strip for ```json ... ``` blocks.
+    *   *Validation:* Check if `score` is numeric and $0 \le \text{score} \le \text{max\_score}$.
+    *   *Resumption:* If `scores/run_X/model_X/task_X.json` exists, skip it.
+    *   *Handling Missing:* If a task is coding or the response file is missing, it's "NOT EVALUATED" in the final CSV.
+
+    *   `config.json`: Add `judge_model`.
+    *   `score.py`: The main logic.
+
+    *   *Input:* `eval_results/run_XXXX/model_name/task_X.json`.
+    *   *Output:* `scores/run_XXXX/model_name/task_X_score.json`.
+    *   *Final CSVs:* `results.csv`, `summary.csv` in the root or `scores/` folder. Let's put them in the root for visibility.
+...done thinking.
+
+To implement the scoring phase, we will introduce a "Judge" LLM. This model is separate from the candidate models and acts as an objective evaluator based on the reference answers and criteria provided in your dataset.
+
+### 1. Modified `config.json`
+Add the `judge_model` key to your existing configuration. I recommend using a larger, more capable model for the judge (e.g., `llama3:70b` or `mixtral` if your hardware allows) to ensure scoring consistency.
+
+```json
+{
+    "models": [
+        "llama3:8b",
+        "mistral:7b",
+        "phi3:mini",
+        "gemma:7b"
+    ],
+    "judge_model": "llama3:8b",
+    "ollama_url": "http://127.0.0.1:11434/api/generate",
+    "system_prompt": "You are a professional software engineer and cybersecurity expert. Provide concise, accurate, and technical responses. Do not provide conversational filler.",
+    "judge_system_prompt": "You are a strict technical auditor. Your task is to score candidate responses against a reference answer. You must output ONLY valid JSON. Do not include any conversational text or markdown formatting outside the JSON block.",
+    "temperature": 0.2,
+    "output_dir": "eval_results"
+}
+```
+
+### 2. New `score.py`
+This script iterates through the results collected by `evaluate.py`, filters for non-coding tasks, and invokes the judge.
+
+```python
+import json
+import os
+import requests
+import csv
+import re
+from pathlib import Path
+from datetime import datetime
+
+def load_json(filepath):
+    with open(filepath, 'r', encoding='utf-8') as f:
+        return json.load(f)
+
+def extract_json(text):
+    """Extracts JSON content from potential markdown blocks."""
+    match = re.search(r'(\{.*})', text, re.DOTALL)
+    if match:
+        return match.group(1)
+    return text
+
+def get_judge_score(model_name, task_data, candidate_response, config):
+    prompt = (
+        f"Task ID: {task_data['id']}\n"
+        f"Category: {task_data['category']}\n"
+        f"Question: {task_data['prompt']}\n"
+        f"Reference Answer: {task_data['reference_answer']}\n"
+        f"Scoring Criteria: {task_data['scoring_criteria']}\n"
+        f"Maximum Score: {task_data['max_score']}\n\n"
+        f"Candidate Response: \"{candidate_response}\"\n\n"
+        f"Score the response based on the criteria. Return a JSON object with exactly these keys: "
+        f"\"id\", \"score\", \"max_score\", \"justification\", \"factual_errors\", \"unsupported_claims\"."
+    )
+
+    payload = {
+        "model": config["judge_model"],
+        "prompt": prompt,
+        "system": config["judge_system_prompt"],
+        "options": {"temperature": 0.1},
+        "stream": False,
+        "format": "json"
+    }
+
+    try:
+        response = requests.post(config["ollama_url"], json=payload, timeout=180)
+        response.raise_for_status()
+        raw_content = response.json().get("response", "")
+        json_content = extract_json(raw_content)
+        data = json.loads(json_content)
+
+        # Validation: Ensure score is a number and within bounds
+        score = float(data.get("score", -1))
+        max_score = float(data.get("max_score", 1))
+        if 0 <= score <= max_score:
+            return data
+        else:
+            print(f"Invalid score range returned: {score}/{max_score}")
+            return None
+    except (requests.exceptions.RequestException, json.JSONDecodeError, ValueError) as e:
+        print(f"Judge Error for Task {task_data['id']}: {e}")
+        return None
+
+def main():
+    config = load_json("config.json")
+    dataset = load_json("questions.json")
+
+    # Setup scoring directory
+    score_root = Path("scores")
+    score_root.mkdir(exist_ok=True)
+
+    # Find all run directories in eval_results
+    eval_dir = Path(config["output_dir"])
+    run_dirs = [d for d in eval_dir.iterdir() if d.is_dir() and d.name.startswith("run_")]
+
+    for run_dir in run_dirs:
+        print(f"Processing run: {run_dir.name}")
+        run_score_dir = score_root / run_dir.name
+        run_score_dir.mkdir(exist_ok=True)
+
+        # Iterate through models in this run
+        for model_dir in run_dir.iterdir():
+            if not model_dir.is_dir(): continue
+            model_name = model_dir.name
+            model_score_dir = run_score_dir / model_name
+            model_score_dir.mkdir(exist_ok=True)
+
+            for task_file in model_dir.glob("task_*.json"):
+                # Load candidate response
+                res_data = load_json(task_file)
+                task_id = res_data["id"]
+
+                # Find corresponding question data
+                task_info = next((q for q in dataset if q["id"] == task_id), None)
+                if not task_info: continue
+
+                # Requirement: Only score non-coding questions
+                if task_info["category"] == "Python coding and debugging":
+                    continue
+
+                # Resume interrupted scoring
+                score_file = model_score_dir / f"task_{task_id}_score.json"
+                if score_file.exists():
+                    continue
+
+                print(f" Judging {model_name} | Task {task_id}...", end=" ", flush=True)
+                score_result = get_judge_score(model_name, task_info, res_data["response"], config)
+
+                if score_result:
+                    with open(score_file, 'w', encoding='utf-8') as f:
+                        json.dump(score_result, f, indent=4)
+                    print("Done.")
+                else:
+                    print("Failed.")
+
+    # --- Export Phase ---
+    export_results(run_dirs, dataset, config)
+
+def export_results(run_dirs, dataset, config):
+    all_metrics = []
+
+    for run_dir in run_dirs:
+        # We only export the most recent run for the CSV summary
+        # To export all, move this logic outside the loop or change logic
+        pass
+
+    # For simplicity, we'll process the absolute latest run directory
+    latest_run = sorted(run_dirs)[-1] if run_dirs else None
+    if not latest_run:
+        print("No runs found to export.")
+        return
+
+    score_root = Path("scores") / latest_run.name
+
+    for model_dir in latest_run.iterdir():
+        if not model_dir.is_dir(): continue
+        model_name = model_dir.name
+
+        for task in dataset:
+            t_id = task["id"]
+            cat = task["category"]
+
+            # Get candidate response metadata
+            resp_path = latest_run / model_name / f"task_{t_id}.json"
+            # Get judge score
+            score_path = score_root / model_name / f"task_{t_id}_score.json"
+
+            score_val = "NOT EVALUATED"
+            max_score = task["max_score"]
+            pct = "NOT EVALUATED"
+            resp_time = "N/A"
+            tps = "N/A"
+
+            if resp_path.exists():
+                res_data = load_json(resp_path)
+                resp_time = res_data.get("time_taken", "N/A")
+                tps = res_data.get("tokens_per_sec", "N/A")
+
+                if score_path.exists():
+                    s_data = load_json(score_path)
+                    score_val = s_data.get("score")
+                    pct = (float(score_val) / float(max_score)) * 100
+
+            all_metrics.append({
+                "Model": model_name,
+                "Question ID": t_id,
+                "Category": cat,
+                "Score": score_val,
+                "Max Score": max_score,
+                "Percentage": pct,
+                "Response Time": resp_time,
+                "TPS": tps
+            })
+
+    # Write results.csv
+    with open("results.csv", "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=all_metrics[0].keys())
+        writer.writeheader()
+        writer.writerows(all_metrics)
+
+    # Write summary.csv (Averages)
+    summaries = []
+    unique_models = sorted(list(set(m["Model"] for m in all_metrics)))
+    unique_cats = sorted(list(set(m["Category"] for m in all_metrics)))
+
+    for m in unique_models:
+        m_scores = [float(x["Percentage"]) for x in all_metrics if x["Model"] == m and x["Percentage"] != "NOT EVALUATED"]
+        avg = sum(m_scores)/len(m_scores) if m_scores else "N/A"
+        summaries.append({"Entity": m, "Type": "Model", "Avg Percentage": avg})
+
+        for c in unique_cats:
+            mc_scores = [float(x["Percentage"]) for x in all_metrics if x["Model"] == m and x["Category"] == c and x["Percentage"] != "NOT EVALUATED"]
+            avg_mc = sum(mc_scores)/len(mc_scores) if mc_scores else "N/A"
+            summaries.append({"Entity": m, "Type": f"Category: {c}", "Avg Percentage": avg_mc})
+
+    with open("summary.csv", "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=["Entity", "Type", "Avg Percentage"])
+        writer.writeheader()
+        writer.writerows(summaries)
+
+    print(f"Exports completed: results.csv and summary.csv based on {latest_run.name}")
+
+if __name__ == "__main__":
+    main()
+```
+
+### 3. Windows PowerShell Instructions
+
+#### Step 1: Update Configuration
+Open `config.json` and ensure the `judge_model` is set to a model you have already pulled. For example:
+```powershell
+ollama pull llama3:8b
+```
+
+#### Step 2: Execute Scoring
+Run the scoring script. This will not re-run the inference; it only reads the JSON files in `eval_results` and creates the `scores` folder.
+```powershell
+# Activate your existing venv first
+.\venv\Scripts\Activate.ps1
+
+# Run the scoring process
+python score.py
+```
+
+#### Step 3: Review Results
+Once completed, the following files will be created in your project root:
+- **`scores/`**: A directory containing the individual judge justifications and raw scores.
+- **`results.csv`**: A detailed breakdown of every question for every model.
+- **`summary.csv`**: A high-level view of average performance per model and per category.
+
+#### Resume and Re-run
+- **To Resume**: If the process is interrupted, simply run `python score.py` again. It will skip any `task_X_score.json` files that already exist.
+- **To Re-score**: If you change your judge model in `config.json` and want to re-evaluate, delete the `scores/` folder before running the script.
+
+>>> Send a message (/? for help)
