@@ -41,7 +41,8 @@ def run_inference(model, prompt, config):
         "prompt": prompt,
         "system": config["system_prompt"],
         "options": {
-            "temperature": config["temperature"]
+            "temperature": config["temperature"],
+            "num_predict": config["num_predict"]
         },
         "stream": False
     }
@@ -100,6 +101,9 @@ def main():
         models = config["models"]
         questions = dataset
 
+    models = config["models"]
+    questions = dataset
+    
     if args.smoke:
         print("--- RUNNING SMOKE TEST ---")
         models = models[:1]
