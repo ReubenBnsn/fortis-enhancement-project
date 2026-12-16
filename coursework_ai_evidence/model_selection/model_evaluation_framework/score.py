@@ -41,7 +41,7 @@ def get_judge_score(model_name, task_data, candidate_response, config):
     }
 
     try:
-        response = requests.post(config["ollama_url"], json=payload, timeout=180)
+        response = requests.post(config["ollama_url"], json=payload, timeout=360)
         response.raise_for_status()
         raw_content = response.json().get("response", "")
         json_content = extract_json(raw_content)
@@ -66,8 +66,8 @@ def get_judge_score(model_name, task_data, candidate_response, config):
             max_score = float(data["max_score"])
 
             if (
-                data["id"] != task_data["id"]
-                or max_score != float(task_data["max_score"])
+                int(data["id"]) != int(task_data["id"])
+                or float(max_score) != float(task_data["max_score"])
                 or not 0 <= score <= max_score
             ):
                 print("Judge returned an invalid ID or score.")
@@ -152,11 +152,6 @@ def main():
 
 def export_results(run_dirs, dataset, config):
     all_metrics = []
-
-    for run_dir in run_dirs:
-        # We only export the most recent run for the CSV summary
-        # To export all, move this logic outside the loop or change logic
-        pass
 
     # For simplicity, we'll process the absolute latest run directory
     latest_run = sorted(run_dirs)[-1] if run_dirs else None
