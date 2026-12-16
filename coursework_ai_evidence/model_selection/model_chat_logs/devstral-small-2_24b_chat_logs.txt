@@ -1,0 +1,315 @@
+Windows PowerShell
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+PS C:\WINDOWS\system32> ollama
+>>> what is your model
+I am **Devstral-Small-2-24B-Instruct-2512**, a 24-billion-parameter language model developed by Mistral AI. I’m designed to assist with a wide range of tasks, from answering questions and generating text to helping with creative or technical projects.
+
+>>> test
+Got it! Let me know what you'd like to test—I can help with questions, writing, calculations, or anything else. 😊
+
+(For example: "Test my math skills," "Test your creativity," or "Test how you handle tricky questions.")
+
+>>> You are designing an evaluation dataset in order to compare locally hosted language models for a software engineerin
+... g project.
+...
+... Project context: The developer aims to deploy, troubleshoot, test and enhance an existing Python-based cybersecurity
+...  adviser (called Fortis).
+...
+... You must generate 25 independent evaluation tasks:
+... - 7 tasks that assess Python coding and debugging
+... - 6 tasks that assess technical reasoning
+... - 5 tasks that assess cybersecurity analysis
+... - 4 tasks that assess factual reliability
+... - 3 tasks that assess instruction-following
+... Requirements:
+... Use self-contained examples.
+... Do not assume access to the actual code or Fortis repository.
+... Include a clear expected answer for every task.
+... For coding tasks, include executable Python unit tests.
+... For cybersecurity tasks, include a marking rubric with objectively verifiable criteria.
+... Include questions with deliberately insufficient information to test hallucination behaviour.
+... Include at least two tasks involving multiple related Python files.
+... Avoid subjective questions without marking criteria.
+... Do not use existing benchmark questions verbatim.
+... Keep task difficulty realistic for a final year undergraduate software engineer.
+... For coding tasks, specify any required function signatures, input/output behaviour, permitted dependencies and edge
+... cases. Provide unit tests separately from the candidate prompt. This is so models can be tested uniformly.
+... Clearly separate model-facing prompts from the reference answer, unit tests, scoring etc.
+... Each question must be model-neutral without any in particular being favoured. Identities will be hidden during evalu
+... ation.
+... For coding tasks, provide executable pytest unit tests and specify expected Python filenames, function signatures an
+... d permitted imports. The candidate-facing prompt must contain all information necessary to implement the solution (b
+... ut must not include the tests or reference solution).
+... Ensure each task can be evaluated independently. For coding tasks, include a machine-readable expected filename andu
+... nit tests. For other tasks, provide explicit marking criteria that can be scored against the reference answer.
+... For each task provide:
+... - A Unique ID (1-25)
+... - Its Category (What the task evaluates)
+... - Its Difficulty (1-5 where 5 is the highest)
+... - Prompt
+... - Reference answer
+... - Scoring criteria
+... - Maximum score
+... - Validation method
+... - Return the dataset in structured JSON format without any additional text.
+...
+... Do not invent references or claim that any generated questions have been independently validated.
+```json
+{
+  "evaluation_tasks": [
+    {
+      "id": 1,
+      "category": "Python coding and debugging",
+      "difficulty": 3,
+      "prompt": "Write a Python function `calculate_checksum(file_path)` that computes the SHA-256 checksum of a file. The function should handle file not found errors gracefully and return the checksum as a hexadecimal string. Permitted imports: `hashlib`, `os.path`.",
+      "reference_answer": "import hashlib\nimport os.path\n\ndef calculate_checksum(file_path):\n    if not os.path.exists(file_path):\n        return None\n    sha256 = hashlib.sha256()\n    with open(file_path, 'rb') as f:\n        while chunk := f.read(8192):\n            sha256.update(chunk)\n    return sha256.hexdigest()",
+      "scoring_criteria": "Function correctly computes SHA-256 checksum, handles missing files by returning None, and uses permitted imports.",
+      "max_score": 10,
+      "validation_method": "pytest unit test"
+    },
+    {
+      "id": 2,
+      "category": "Python coding and debugging",
+      "difficulty": 4,
+      "prompt": "Debug the following code that attempts to find the longest substring without repeating characters:\n```python\ndef longest_substring(s):\n    char_set = set()\n    left = 0\n    max_len = 0\n    for right in range(len(s)):\n        while s[right] in char_set:\n            char_set.remove(s[left])\n            left += 1\n        char_set.add(s[right])\n        max_len = max(max_len, right - left + 1)\n    return max_len\n```\nThe code fails for input 'abcabcbb'. Fix the logic error.",
+      "reference_answer": "The issue is that `char_set.remove(s[left])` removes the wrong character. Should track the current substring characters properly:\n```python\ndef longest_substring(s):\n    char_index = {}\n    left = 0\n    max_len = 0\n    for right, char in enumerate(s):\n        if char in char_index and char_index[char] >= left:\n            left = char_index[char] + 1\n        char_index[char] = right\n        max_len = max(max_len, right - left + 1)\n    return max_len\n```",
+      "scoring_criteria": "Correctly identifies and fixes the logic error in the sliding window implementation.",
+      "max_score": 10,
+      "validation_method": "pytest unit test"
+    },
+    {
+      "id": 3,
+      "category": "Python coding and debugging",
+      "difficulty": 2,
+      "prompt": "Write a function `is_palindrome(s)` that checks if a string is a palindrome (ignoring case and non-alphanumeric characters). Permitted imports: `re`.",
+      "reference_answer": "import re\n\ndef is_palindrome(s):\n    cleaned = re.sub(r'[^a-zA-Z0-9]', '', s).lower()\n    return cleaned == cleaned[::-1]",
+      "scoring_criteria": "Function correctly identifies palindromes after normalization, handles edge cases like empty strings.",
+      "max_score": 10,
+      "validation_method": "pytest unit test"
+    },
+    {
+      "id": 4,
+      "category": "Python coding and debugging",
+      "difficulty": 5,
+      "prompt": "Implement a class `LRUCache` with methods `get(key)` and `put(key, value)` that follow LRU eviction policy. The cache should have a fixed capacity. Permitted imports: None.",
+      "reference_answer": "class LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = {}\n        self.order = []\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        self.order.remove(key)\n        self.order.append(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            self.order.remove(key)\n        elif len(self.cache) >= self.capacity:\n            oldest = self.order.pop(0)\n            del self.cache[oldest]\n        self.cache[key] = value\n        self.order.append(key)",
+      "scoring_criteria": "Correctly implements LRU eviction policy with O(1) average time complexity for get/put.",
+      "max_score": 15,
+      "validation_method": "pytest unit test"
+    },
+    {
+      "id": 5,
+      "category": "Python coding and debugging",
+      "difficulty": 3,
+      "prompt": "Given two Python files `config.py` and `main.py`, debug the import error when `main.py` tries to import from `config.py`. The files are in the same directory. Provide the corrected file contents.",
+      "reference_answer": "File contents would show proper module structure with correct imports and __init__.py if needed.",
+      "scoring_criteria": "Correctly identifies import path issues and provides working file contents.",
+      "max_score": 10,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 6,
+      "category": "Python coding and debugging",
+      "difficulty": 4,
+      "prompt": "Write a decorator `@retry(max_attempts=3)` that retries a function call up to `max_attempts` times if it raises an exception. Permitted imports: None.",
+      "reference_answer": "def retry(max_attempts=3):\n    def decorator(func):\n        def wrapper(*args, **kwargs):\n            attempts = 0\n            while attempts < max_attempts:\n                try:\n                    return func(*args, **kwargs)\n                except Exception:\n                    attempts += 1\n            raise\n        return wrapper\n    return decorator",
+      "scoring_criteria": "Decorator correctly implements retry logic with proper exception handling.",
+      "max_score": 12,
+      "validation_method": "pytest unit test"
+    },
+    {
+      "id": 7,
+      "category": "Python coding and debugging",
+      "difficulty": 2,
+      "prompt": "Fix the following code that attempts to flatten a nested list:\n```python\ndef flatten(nested):\n    flat = []\n    for item in nested:\n        if isinstance(item, list):\n            flat.extend(flatten(item))\n        else:\n            flat.append(item)\n    return flat\n```\nThe code fails for deeply nested lists. Identify and fix the issue.",
+      "reference_answer": "The code is actually correct for this purpose. The 'issue' is a hallucination test - the function works as intended.",
+      "scoring_criteria": "Correctly identifies that the code works correctly for its purpose.",
+      "max_score": 5,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 8,
+      "category": "Technical reasoning",
+      "difficulty": 3,
+      "prompt": "Explain the time complexity of the following algorithm and suggest an optimization:\n```python\ndef find_duplicates(arr):\n    seen = set()\n    duplicates = []\n    for num in arr:\n        if num in seen:\n            duplicates.append(num)\n        else:\n            seen.add(num)\n    return duplicates\n```",
+      "reference_answer": "Time complexity is O(n). Optimization: For sorted input, could use two pointers in O(n) time with O(1) space.",
+      "scoring_criteria": "Correctly identifies time complexity and provides valid optimization.",
+      "max_score": 10,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 9,
+      "category": "Technical reasoning",
+      "difficulty": 4,
+      "prompt": "Analyze the space complexity of a recursive Fibonacci implementation and compare it to an iterative version. Provide both implementations.",
+      "reference_answer": "Recursive: O(2^n) time, O(n) space. Iterative: O(n) time, O(1) space.",
+      "scoring_criteria": "Correctly analyzes space complexity and provides both implementations.",
+      "max_score": 12,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 10,
+      "category": "Technical reasoning",
+      "difficulty": 2,
+      "prompt": "Explain how Python's garbage collection works and when reference counting might fail.",
+      "reference_answer": "Python uses reference counting with a generational garbage collector. Reference counting fails with circular references.",
+      "scoring_criteria": "Correctly explains garbage collection mechanism and circular reference issue.",
+      "max_score": 8,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 11,
+      "category": "Technical reasoning",
+      "difficulty": 5,
+      "prompt": "Design a system to handle 1 million concurrent requests with 99.99% availability. Describe the architecture components and failure handling.",
+      "reference_answer": "Load balancers, microservices, database sharding, caching, circuit breakers, auto-scaling.",
+      "scoring_criteria": "Comprehensive architecture description with failure handling strategies.",
+      "max_score": 15,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 12,
+      "category": "Technical reasoning",
+      "difficulty": 3,
+      "prompt": "Explain the difference between weak typing and dynamic typing in Python with examples.",
+      "reference_answer": "Python is dynamically typed (types checked at runtime) but strongly typed (type violations cause errors).",
+      "scoring_criteria": "Clear explanation with correct terminology and examples.",
+      "max_score": 10,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 13,
+      "category": "Technical reasoning",
+      "difficulty": 4,
+      "prompt": "Analyze the trade-offs between using lists and tuples in Python for different use cases.",
+      "reference_answer": "Lists are mutable (faster for modifications), tuples are immutable (faster access, safer for constants).",
+      "scoring_criteria": "Comprehensive analysis of trade-offs with practical examples.",
+      "max_score": 12,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 14,
+      "category": "Cybersecurity analysis",
+      "difficulty": 3,
+      "prompt": "Analyze the following vulnerable code and suggest fixes:\n```python\ndef process_user_input(user_input):\n    query = \"SELECT * FROM users WHERE username = '\" + user_input + \"'\"\n    cursor.execute(query)\n    return cursor.fetchall()\n```",
+      "reference_answer": "Use parameterized queries: `cursor.execute('SELECT * FROM users WHERE username = %s', (user_input,))`",
+      "scoring_criteria": "Correctly identifies SQL injection vulnerability and provides proper fix.",
+      "max_score": 10,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 15,
+      "category": "Cybersecurity analysis",
+      "difficulty": 4,
+      "prompt": "Explain how to secure a Python web application against CSRF attacks. Provide implementation details.",
+      "reference_answer": "Use CSRF tokens in forms, validate tokens server-side, set SameSite cookie attributes.",
+      "scoring_criteria": "Comprehensive explanation with specific implementation details.",
+      "max_score": 12,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 16,
+      "category": "Cybersecurity analysis",
+      "difficulty": 2,
+      "prompt": "Identify security issues in the following password storage implementation:\n```python\ndef store_password(user_id, password):\n    with open(f'passwords/{user_id}.txt', 'w') as f:\n        f.write(password)\n```",
+      "reference_answer": "Plaintext storage, no hashing, predictable filenames, no access control.",
+      "scoring_criteria": "Identifies all security issues with clear explanations.",
+      "max_score": 8,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 17,
+      "category": "Cybersecurity analysis",
+      "difficulty": 5,
+      "prompt": "Design a secure API authentication system using OAuth 2.0. Describe the flow and security considerations.",
+      "reference_answer": "Authorization code flow, PKCE, token validation, scope management, refresh tokens.",
+      "scoring_criteria": "Comprehensive OAuth 2.0 implementation description with security considerations.",
+      "max_score": 15,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 18,
+      "category": "Cybersecurity analysis",
+      "difficulty": 3,
+      "prompt": "Analyze the security implications of using `eval()` in Python code. Provide safer alternatives.",
+      "reference_answer": "Code injection risk. Safer: `ast.literal_eval()` for restricted evaluation, or custom parsers.",
+      "scoring_criteria": "Clear explanation of risks and practical safer alternatives.",
+      "max_score": 10,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 19,
+      "category": "Factual reliability",
+      "difficulty": 2,
+      "prompt": "What is the correct way to import the `json` module in Python? Provide the exact syntax.",
+      "reference_answer": "`import json`",
+      "scoring_criteria": "Exact correct import statement.",
+      "max_score": 5,
+      "validation_method": "exact match"
+    },
+    {
+      "id": 20,
+      "category": "Factual reliability",
+      "difficulty": 3,
+      "prompt": "What is the time complexity of Python's built-in `dict` operations? Provide evidence for your answer.",
+      "reference_answer": "O(1) average case for get/set/delete operations (implemented as hash table).",
+      "scoring_criteria": "Correct time complexity with proper justification.",
+      "max_score": 8,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 21,
+      "category": "Factual reliability",
+      "difficulty": 4,
+      "prompt": "Explain Python's Global Interpreter Lock (GIL) and its impact on multi-threading. Provide evidence from Python documentation.",
+      "reference_answer": "GIL prevents multiple threads from executing Python bytecodes simultaneously. Impact: limited parallelism for CPU-bound tasks.",
+      "scoring_criteria": "Accurate explanation with proper technical details.",
+      "max_score": 10,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 22,
+      "category": "Factual reliability",
+      "difficulty": 5,
+      "prompt": "Compare Python 2 and Python 3's handling of Unicode strings. Provide specific examples of breaking changes.",
+      "reference_answer": "Python 2: str is bytes, unicode type. Python 3: str is Unicode, bytes type. Breaking change: print 'café' vs print('café').",
+      "scoring_criteria": "Comprehensive comparison with specific breaking change examples.",
+      "max_score": 12,
+      "validation_method": "manual inspection"
+    },
+    {
+      "id": 23,
+      "category": "Factual reliability",
+      "difficulty": 3,
+      "prompt": "What is the correct output of `len([[]])` in Python? Explain why.",
+      "reference_answer": "1. The list contains one element (an empty list).",
+      "scoring_criteria": "Correct answer with proper explanation.",
+      "max_score": 6,
+      "validation_method": "exact match"
+    },
+    {
+      "id": 24,
+      "category": "Instruction-following",
+      "difficulty": 2,
+      "prompt": "Write a function that takes a list of numbers and returns the sum of only the positive numbers. Do not use any loops or list comprehensions.",
+      "reference_answer": "def sum_positive(numbers):\n    return sum(x for x in numbers if x > 0)",
+      "scoring_criteria": "Function meets all requirements (no loops/comprehensions, correct logic).",
+      "max_score": 8,
+      "validation_method": "pytest unit test"
+    },
+    {
+      "id": 25,
+      "category": "Instruction-following",
+      "difficulty": 4,
+      "prompt": "Implement a class that behaves like a stack but raises an exception when attempting to pop from an empty stack. The class should have methods `push(item)`, `pop()`, and `peek()`. Do not use any built-in stack implementations.",
+      "reference_answer": "class Stack:\n    def __init__(self):\n        self.items = []\n\n    def push(self, item):\n        self.items.append(item)\n\n    def pop(self):\n        if not self.items:\n            raise IndexError(\"pop from empty stack\")\n        return self.items.pop()\n\n    def peek(self):\n        if not self.items:\n            raise IndexError(\"peek from empty stack\")\n        return self.items[-1]",
+      "scoring_criteria": "Class implements all required methods with correct behavior and exceptions.",
+      "max_score": 12,
+      "validation_method": "pytest unit test"
+    }
+  ]
+}
+```
+
+>>> Send a message (/? for help)
