@@ -1,0 +1,16 @@
+{
+    "id": 13,
+    "model": "deepseek-r1:32b",
+    "category": "Technical reasoning",
+    "prompt": "Design a data structure for a real-time security alert system. The system must support two operations with the following constraints:\n1. `add_alert(alert_id, priority)`: Adds a new alert. (Must be fast)\n2. `get_highest_priority()`: Returns and removes the alert with the highest priority value. (Must be fast)\n\nSpecify the data structure you would use, the time complexity for both operations, and why this is superior to a simple sorted list.",
+    "response": "To design a data structure for a real-time security alert system, we can use a **max-heap** (priority queue) to efficiently manage alerts based on their priority. Here's the breakdown:\n\n### Data Structure: Max-Heap\n- **add_alert(alert_id, priority)**:\n  - **Time Complexity**: O(log n)\n  - **Operation**: Insert the alert into the heap. The heap maintains the property that the parent node has a higher priority than its children. Insertion involves adding the element to the end of the heap and then \"bubbling up\" to restore the heap property.\n\n- **get_highest_priority()**:\n  - **Time Complexity**: O(log n)\n  - **Operation**: Retrieve and remove the root element (highest priority alert). After removal, the last element in the heap is moved to the root, and the heap is \"sifted down\" to restore the heap property.\n\n### Superiority Over a Simple Sorted List\n- **Insertion**: In a sorted list, inserting an element requires shifting elements to maintain order, resulting in O(n) time complexity. In a heap, insertion is O(log n).\n- **Deletion**: Removing the highest priority element from a sorted list is O(1), but maintaining the list's order after insertion is O(n). In a heap, both insertion and deletion are O(log n), making it more efficient for dynamic operations.\n\n### Conclusion\nUsing a max-heap ensures that both adding alerts and retrieving the highest priority alert are efficient, making it suitable for real-time systems where performance is critical.",
+    "time_taken": 113.05901527404785,
+    "tokens_per_sec": 6.530102062567339,
+    "metrics": {
+        "total_duration": 113041963600,
+        "load_duration": 3858600,
+        "prompt_eval_count": 124,
+        "eval_count": 736,
+        "eval_duration": 112708805000
+    }
+}

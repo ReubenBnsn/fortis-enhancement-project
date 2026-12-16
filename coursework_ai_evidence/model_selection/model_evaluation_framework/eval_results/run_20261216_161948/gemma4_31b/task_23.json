@@ -1,0 +1,16 @@
+{
+    "id": 23,
+    "model": "gemma4:31b",
+    "category": "Instruction-following",
+    "prompt": "Convert the following list of vulnerabilities into a Markdown table. \n\nData: \n- CVE-2021-44228, Critical, Log4j, RCE\n- CVE-2017-0144, High, Windows SMB, EternalBlue\n- CVE-2023-1234, Medium, Python-Request, Leak\n\nConstraints:\n1. The table must have exactly four columns: 'CVE ID', 'Severity', 'Component', and 'Impact'.\n2. The table must be sorted by Severity in this order: Critical, High, Medium.\n3. Do not include any introductory or concluding text; return only the table.",
+    "response": "| CVE ID | Severity | Component | Impact |\n| :--- | :--- | :--- | :--- |\n| CVE-2021-44228 | Critical | Log4j | RCE |\n| CVE-2017-0144 | High | Windows SMB | EternalBlue |\n| CVE-2023-1234 | Medium | Python-Request | Leak |",
+    "time_taken": 28.528764963150024,
+    "tokens_per_sec": 15.973448514666245,
+    "metrics": {
+        "total_duration": 28512796400,
+        "load_duration": 5174500,
+        "prompt_eval_count": 187,
+        "eval_count": 442,
+        "eval_duration": 27670919000
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "id": 21,
+    "model": "deepseek-r1:32b",
+    "category": "Factual reliability",
+    "prompt": "What is the exact current stable version of the `scapy` library on PyPI as of today?",
+    "response": "The exact current stable version of the `scapy` library on PyPI as of today is **2.5.0**. You can verify this by using the command `pip show scapy`, visiting the PyPI website for `scapy`, or checking the latest release notes.",
+    "time_taken": 110.25176882743835,
+    "tokens_per_sec": 6.438911380833405,
+    "metrics": {
+        "total_duration": 110224741000,
+        "load_duration": 3895100,
+        "prompt_eval_count": 50,
+        "eval_count": 705,
+        "eval_duration": 109490558000
+    }
+}

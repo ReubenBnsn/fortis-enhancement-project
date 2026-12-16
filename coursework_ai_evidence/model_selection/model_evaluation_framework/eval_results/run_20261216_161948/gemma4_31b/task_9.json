@@ -1,0 +1,16 @@
+{
+    "id": 9,
+    "model": "gemma4:31b",
+    "category": "Technical reasoning",
+    "prompt": "Analyze the time and space complexity of the following algorithm used for detecting duplicate packets in a stream. \n\n```python\ndef detect_duplicates(packet_hashes):\n    seen = set()\n    duplicates = []\n    for h in packet_hashes:\n        if h in seen:\n            duplicates.append(h)\n        else:\n            seen.add(h)\n    return duplicates\n```\n\nProvide the Big O notation for both time and space complexity and justify your answer.",
+    "response": "**Time Complexity: $O(n)$**\n*   **Justification:** The algorithm iterates through the input list `packet_hashes` exactly once. Inside the loop, set lookups (`h in seen`) and set insertions (`seen.add(h)`) both operate in $O(1)$ average time complexity. List appends (`duplicates.append(h)`) also operate in $O(1)$ amortized time. Therefore, the total time scales linearly with the number of input packets $n$.\n\n**Space Complexity: $O(n)$**\n*   **Justification:** In the worst-case scenario (where all packets are unique), the `seen` set will store every element from the input list, requiring $O(n)$ space. Similarly, in a worst-case scenario where most packets are duplicates, the `duplicates` list will also grow linearly relative to $n$. The combined space requirement is $O(n) + O(n)$, which simplifies to $O(n)$.",
+    "time_taken": 40.72460579872131,
+    "tokens_per_sec": 13.991323771640898,
+    "metrics": {
+        "total_duration": 40718776300,
+        "load_duration": 4060500,
+        "prompt_eval_count": 144,
+        "eval_count": 557,
+        "eval_duration": 39810386000
+    }
+}

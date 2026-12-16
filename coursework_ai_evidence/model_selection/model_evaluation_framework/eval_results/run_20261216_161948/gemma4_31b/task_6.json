@@ -1,0 +1,16 @@
+{
+    "id": 6,
+    "model": "gemma4:31b",
+    "category": "Python coding and debugging",
+    "prompt": "Implement a function `calculate_traffic_burst` that uses a sliding window approach to find the maximum number of requests in any 5-second window. \n\nRequirements:\n- Function signature: `def calculate_traffic_burst(timestamps: list[float]) -> int:`\n- `timestamps` is a sorted list of floats representing seconds from start.\n- The window is inclusive: [t, t + 5].\n- Permitted imports: None.\n- Example: `[1.0, 1.1, 1.2, 6.1, 6.2]` should return 3 (the window [1.0, 6.0] contains 3 requests).",
+    "response": "```python\ndef calculate_traffic_burst(timestamps: list[float]) -> int:\n    \"\"\"\n    Calculates the maximum number of requests in any 5-second window \n    using a sliding window approach.\n    \"\"\"\n    if not timestamps:\n        return 0\n\n    max_burst = 0\n    left = 0\n    \n    for right in range(len(timestamps)):\n        # Maintain the window [timestamps[left], timestamps[left] + 5]\n        # If the current timestamp exceeds the window start + 5, shrink from the left\n        while timestamps[right] - timestamps[left] > 5:\n            left += 1\n        \n        # Calculate current window size\n        current_burst = right - left + 1\n        if current_burst > max_burst:\n            max_burst = current_burst\n            \n    return max_burst\n```",
+    "time_taken": 66.30034756660461,
+    "tokens_per_sec": 15.034573413440391,
+    "metrics": {
+        "total_duration": 66284202100,
+        "load_duration": 4324500,
+        "prompt_eval_count": 189,
+        "eval_count": 985,
+        "eval_duration": 65515660000
+    }
+}

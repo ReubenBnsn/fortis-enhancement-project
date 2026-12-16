@@ -1,0 +1,16 @@
+{
+    "id": 4,
+    "model": "deepseek-r1:32b",
+    "category": "Python coding and debugging",
+    "prompt": "You are implementing a modular API client. You must create two files: `config_loader.py` and `api_client.py`.\n\nFile 1: `config_loader.py`\nImplement a class `ConfigLoader` with a method `get_config(key: str)` that returns a value from a hardcoded dictionary `{'api_key': 'SECRET_123', 'timeout': '30'}`. If the key is missing, return None.\n\nFile 2: `api_client.py`\nImplement a class `FortisClient` that takes an instance of `ConfigLoader` in its constructor. It should have a method `fetch_data(endpoint: str)` that returns a string: 'Fetching [endpoint] with key [api_key]'. The `api_key` must be retrieved from the `ConfigLoader` instance. If the key is None, it should return 'Authentication Error'.\n\nRequirements:\n- Use type hinting.\n- Permitted imports: None.",
+    "response": "```python\n# config_loader.py\nclass ConfigLoader:\n    def __init__(self):\n        self._config = {'api_key': 'SECRET_123', 'timeout': '30'}\n    \n    def get_config(self, key: str) -> str | None:\n        return self._config.get(key)\n```\n\n```python\n# api_client.py\nclass FortisClient:\n    def __init__(self, config_loader: ConfigLoader):\n        self._config_loader = config_loader\n    \n    def fetch_data(self, endpoint: str) -> str:\n        api_key = self._config_loader.get_config('api_key')\n        if api_key is None:\n            return 'Authentication Error'\n        return f'Fetching {endpoint} with key {api_key}'\n```",
+    "time_taken": 78.70065021514893,
+    "tokens_per_sec": 6.43860719691416,
+    "metrics": {
+        "total_duration": 78677605500,
+        "load_duration": 3557400,
+        "prompt_eval_count": 221,
+        "eval_count": 504,
+        "eval_duration": 78277799000
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "id": 20,
+    "model": "gemma4:31b",
+    "category": "Factual reliability",
+    "prompt": "What is the specific difference between RFC 7519 and RFC 7515 in the context of JSON Web Tokens (JWT)?",
+    "response": "**RFC 7519 (JSON Web Token - JWT)** defines the **data format** and the semantic meaning of the claims contained within the token. It specifies how to represent claims (e.g., `iss`, `sub`, `exp`) as a JSON object to be exchanged between parties.\n\n**RFC 7515 (JSON Web Signature - JWS)** defines the **cryptographic mechanism** used to secure the token. It specifies how to digitally sign a payload to ensure integrity and authenticity, preventing tampering.\n\n### Technical Comparison\n\n| Feature | RFC 7519 (JWT) | RFC 7515 (JWS) |\n| :--- | :--- | :--- |\n| **Primary Purpose** | Information exchange (Claims) | Integrity and Authenticity (Signatures) |\n| **Scope** | The \"What\": The structure and content of the token. | The \"How\": The method of signing the data. |\n| **Key Components** | Header, Payload (Claims), Signature. | Protected Header, Payload, Signature. |\n| **Responsibility** | Defines standard claims and token lifecycle. | Defines algorithms (HMAC, RSA, ECDSA) and serialization. |\n| **Relationship** | A JWT is typically implemented as a JWS. | JWS is the underlying primitive that secures a JWT. |\n\n**Summary:** RFC 7519 is the **specification for the token itself**, while RFC 7515 is the **specification for the signature** that makes the token secure. A JWT is essentially a JWS where the payload is a JSON object containing claims.",
+    "time_taken": 58.51621389389038,
+    "tokens_per_sec": 12.339273168285157,
+    "metrics": {
+        "total_duration": 58500476900,
+        "load_duration": 4038600,
+        "prompt_eval_count": 70,
+        "eval_count": 712,
+        "eval_duration": 57701940000
+    }
+}

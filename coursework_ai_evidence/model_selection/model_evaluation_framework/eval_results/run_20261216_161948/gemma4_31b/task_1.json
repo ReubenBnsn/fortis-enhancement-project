@@ -1,0 +1,16 @@
+{
+    "id": 1,
+    "model": "gemma4:31b",
+    "category": "Python coding and debugging",
+    "prompt": "Implement a function `parse_security_logs` that takes a list of log strings and returns a dictionary. Each log string is in the format 'TIMESTAMP | LEVEL | MESSAGE'. The function should count the occurrences of each log level (e.g., INFO, WARNING, ERROR). \n\nRequirements:\n- Function signature: `def parse_security_logs(logs: list[str]) -> dict[str, int]:`\n- Permitted imports: None.\n- Edge cases: Handle empty lists and log strings that do not follow the expected format by ignoring them.\n- Input: ['2023-10-01 10:00 | INFO | System start', '2023-10-01 10:01 | ERROR | Login failed', 'invalid line', '2023-10-01 10:02 | ERROR | Timeout']\n- Expected Output: {'INFO': 1, 'ERROR': 2}",
+    "response": "```python\ndef parse_security_logs(logs: list[str]) -> dict[str, int]:\n    counts = {}\n    for log in logs:\n        parts = log.split(' | ')\n        if len(parts) == 3:\n            level = parts[1]\n            counts[level] = counts.get(level, 0) + 1\n    return counts\n```",
+    "time_taken": 57.5935378074646,
+    "tokens_per_sec": 15.2302659193962,
+    "metrics": {
+        "total_duration": 57576071800,
+        "load_duration": 18636070600,
+        "prompt_eval_count": 252,
+        "eval_count": 582,
+        "eval_duration": 38213384000
+    }
+}

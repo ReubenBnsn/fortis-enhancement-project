@@ -1,0 +1,16 @@
+{
+    "id": 19,
+    "model": "deepseek-r1:32b",
+    "category": "Factual reliability",
+    "prompt": "Explain the primary purpose of the `Cybershield-Py` library in Python and provide an example of how to initialize its main Guard class.",
+    "response": "The `Cybershield-Py` library is designed to enhance cybersecurity in Python applications by providing tools for threat detection and security monitoring. Its primary purpose is to help protect applications from various security threats by offering functionalities such as vulnerability detection, data protection, and monitoring for malicious activities.\n\nHere is an example of how to initialize the main `Guard` class:\n\n```python\nfrom cybershield_py import Guard\n\n# Initialize the Guard with specific configurations\nguard = Guard(\n    resources_to_monitor=[\"/path/to/critical/files\", \"/var/log\"],\n    alert_threshold=5,\n    enable_real_time_monitoring=True\n)\n\n# Start the monitoring process\nguard.start_monitoring()\n```\n\nThis example initializes the `Guard` class with configurations for monitoring specific resources, setting an alert threshold, and enabling real-time monitoring. The `start_monitoring()` method is then called to begin the security monitoring process.",
+    "time_taken": 86.4506950378418,
+    "tokens_per_sec": 6.515464757566583,
+    "metrics": {
+        "total_duration": 86427153300,
+        "load_duration": 4048600,
+        "prompt_eval_count": 60,
+        "eval_count": 561,
+        "eval_duration": 86102837000
+    }
+}

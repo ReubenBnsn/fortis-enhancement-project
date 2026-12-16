@@ -1,0 +1,16 @@
+{
+    "id": 25,
+    "model": "deepseek-r1:32b",
+    "category": "Instruction-following",
+    "prompt": "Summarize the following technical paragraph: \n\n'The integration of asynchronous I/O in the Fortis system allows for the simultaneous monitoring of multiple network sockets without the overhead of thread management. By utilizing the event loop, the system can register callbacks for read and write events, ensuring that the CPU remains active only when data is actually available for processing, thereby maximizing throughput and minimizing latency.'\n\nConstraints:\n1. The summary must be exactly two sentences.\n2. Each sentence must contain no more than 10 words.\n3. You must mention 'Fortis' and 'latency'.",
+    "response": "Fortis integrates asynchronous I/O for simultaneous socket monitoring. This reduces latency and enhances system performance.",
+    "time_taken": 35.37862205505371,
+    "tokens_per_sec": 6.590816732582918,
+    "metrics": {
+        "total_duration": 35363221100,
+        "load_duration": 3966900,
+        "prompt_eval_count": 145,
+        "eval_count": 231,
+        "eval_duration": 35048767000
+    }
+}

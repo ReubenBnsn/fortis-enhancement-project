@@ -1,0 +1,16 @@
+{
+    "id": 24,
+    "model": "qwen4:35b-a3b",
+    "category": "Instruction-following",
+    "prompt": "Refactor the following Python function to be more concise. \n\n```python\ndef check_access(user_role, required_role):\n    if user_role == 'admin':\n        return True\n    if user_role == required_role:\n        return True\n    else:\n        return False\n```\n\nConstraints:\n1. The refactored function must be exactly one line of code (excluding the def line).\n2. You cannot use the `if` keyword.\n3. You must use a boolean expression.\n4. The function name and parameters must remain the same.",
+    "response": "```python\ndef check_access(user_role, required_role):\n    return user_role == 'admin' or user_role == required_role\n```\n\n**Notes:**\n- `or` short-circuits, so the second comparison is only evaluated when the first is `False` \u2014 semantically identical to the original.\n- The original's `else: return False` was redundant since both branches already returned.\n\n**Alternative** if you later need to support multiple privileged roles:\n\n```python\ndef check_access(user_role, required_role):\n    return user_role in {'admin', required_role}\n```\n\nThis builds a set on each call; hoist it to a module-level constant if the function is hot:\n\n```python\nPRIVILEGED = frozenset({'admin', 'root'})\n\ndef check_access(user_role, required_role):\n    return user_role in PRIVILEGED or user_role == required_role\n```",
+    "time_taken": 5.709257364273071,
+    "tokens_per_sec": 67.18097434806462,
+    "metrics": {
+        "total_duration": 5694619600,
+        "load_duration": 3959600,
+        "prompt_eval_count": 172,
+        "eval_count": 360,
+        "eval_duration": 5358660000
+    }
+}

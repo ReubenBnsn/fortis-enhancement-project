@@ -1,0 +1,16 @@
+{
+    "id": 20,
+    "model": "qwen4:35b-a3b",
+    "category": "Factual reliability",
+    "prompt": "What is the specific difference between RFC 7519 and RFC 7515 in the context of JSON Web Tokens (JWT)?",
+    "response": "## Core Relationship\n\nRFC 7515 defines the **container/signature format**; RFC 7519 defines a **semantic profile** built on top of it.\n\n| | RFC 7515 | RFC 7519 |\n|---|---|---|\n| Title | JSON Web Signature (JWS) | JSON Web Token (JWT) |\n| Layer | Cryptographic message syntax | Claims/assertion vocabulary |\n| Scope | Generic \u2014 can sign *any* JSON payload | Narrow \u2014 payload must be a claims set |\n| Defines | JWS structure, serializations, header params, signature verification | Claim names, validation rules, registries |\n\n## RFC 7515 (JWS) \u2014 the mechanism\n\n- Defines the JWS object: `BASE64URL(HEADER).BASE64URL(PAYLOAD).BASE64URL(SIGNATURE)` (compact) and the JSON serialization variants (`jws` compact vs. full JSON, with `payload` present/absent).\n- Defines header parameters: `alg`, `jku`, `jwk`, `x5u`, `x5c`, `x5t`, `crit`.\n- Defines the signature computation: `JWS.Signature = RSASHA256(HEADER \u2016 \".\" \u2016 PAYLOAD)` etc. \u2014 i.e., the `ASCII(ENC(HEADER)) || \".\" || ASCII(ENC(PAYLOAD))` input construction.\n- Is deliberately **content-agnostic**: it says nothing about what the payload means, what constitutes valid authentication, or how to check expiry.\n\n## RFC 7519 (JWT) \u2014 the semantics\n\n- Constrains the JWS payload to a JSON object of **claims**, and registers claim names: `iss`, `sub`, `aud`, `exp`, `nbf`, `iat`, `jti`.\n- Mandates `typ: JWT` in the JOSE header to distinguish JWTs from other JWS consumers.\n- Defines **processing rules**: how to validate `exp`/`nbf` (with clock-skew leeway), how to match `aud`, how to handle `iss` comparison, and how to reject tokens with unknown/unsafe `alg` values.\n- Defines the JWT JSON serialization and the requirement that a JWT be secured by JWS (RFC 7515) or JWE (RFC 7516).\n- Establishes interoperability requirements (e.g., rejecting `alg: none`, key management, algorithm allow-listing).\n\n## Practical consequence\n\nA JWT *is* a JWS whose payload happens to be a claims set. RFC 7515 tells you how to compute and verify the signature; RFC 7519 tells you whether the token is *authoritative* for your application. A signature-valid JWS is not automatically an acceptable JWT \u2014 you still must apply RFC 7519's claim validation (plus RFC 8725, the JWT BCP, which supersedes many of RFC 7519's weaker security guidance, notably around `alg` confusion and `kid` handling).\n\nRelated specs in the family: RFC 7516 (JWE), RFC 7517 (JWK), RFC 7518 (JWA algorithms), RFC 7520 (examples), RFC 7521 (JOSE best practices).",
+    "time_taken": 23.32865858078003,
+    "tokens_per_sec": 59.25097485420725,
+    "metrics": {
+        "total_duration": 23324873300,
+        "load_duration": 3704100,
+        "prompt_eval_count": 82,
+        "eval_count": 1366,
+        "eval_duration": 23054473000
+    }
+}

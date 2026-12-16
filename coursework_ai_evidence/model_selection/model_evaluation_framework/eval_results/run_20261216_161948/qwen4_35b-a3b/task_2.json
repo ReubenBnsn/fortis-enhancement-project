@@ -1,0 +1,16 @@
+{
+    "id": 2,
+    "model": "qwen4:35b-a3b",
+    "category": "Python coding and debugging",
+    "prompt": "Create a Python decorator called `rate_limit` that limits a function to be called no more than once every 'n' seconds. If the function is called too quickly, it should raise a `RuntimeError` with the message 'Rate limit exceeded'.\n\nRequirements:\n- Function signature: `def rate_limit(seconds: int):`\n- Permitted imports: `time`, `functools`.\n- The decorator must maintain state across multiple calls to the decorated function.\n- Edge cases: Ensure it works for multiple different functions independently.",
+    "response": "```python\nimport time\nimport functools\n\n\ndef rate_limit(seconds: int):\n    def decorator(func):\n        last_called = [0.0]\n\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            now = time.time()\n            if now - last_called[0] < seconds:\n                raise RuntimeError('Rate limit exceeded')\n            last_called[0] = now\n            return func(*args, **kwargs)\n\n        return wrapper\n    return decorator\n```\n\n**How it works:**\n\n- `rate_limit(seconds)` is a decorator *factory* that returns a `decorator` closure.\n- Each time the decorator is applied to a function, a fresh `last_called` list is created in the closure scope, giving every decorated function its own independent state.\n- On each call, `time.time()` is compared against the stored timestamp. If less than `seconds` have elapsed, a `RuntimeError` is raised; otherwise the timestamp is updated and the original function executes.\n- `functools.wraps` preserves the original function's metadata (`__name__`, `__doc__`, etc.).\n\n**Example usage:**\n\n```python\n@rate_limit(2)\ndef ping():\n    return \"pong\"\n\nping()          # OK\ntry:\n    ping()      # RuntimeError: Rate limit exceeded\nexcept RuntimeError as e:\n    print(e)\n\ntime.sleep(2)\nping()          # OK again\n```\n\nEach decorated function tracks its own `last_called` independently, so decorating multiple functions with different limits works correctly without interference.",
+    "time_taken": 14.502227306365967,
+    "tokens_per_sec": 66.0687738323941,
+    "metrics": {
+        "total_duration": 14481961400,
+        "load_duration": 3917800,
+        "prompt_eval_count": 163,
+        "eval_count": 931,
+        "eval_duration": 14091377000
+    }
+}
