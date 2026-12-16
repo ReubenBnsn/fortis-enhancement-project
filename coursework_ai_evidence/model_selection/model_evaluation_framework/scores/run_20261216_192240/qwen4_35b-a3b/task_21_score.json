@@ -1,0 +1,8 @@
+{
+    "id": "21",
+    "score": 0,
+    "max_score": 10,
+    "justification": "The candidate response is empty and does not provide any explanation or evidence regarding the Global Interpreter Lock (GIL) or its impact on multi-threading in Python.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

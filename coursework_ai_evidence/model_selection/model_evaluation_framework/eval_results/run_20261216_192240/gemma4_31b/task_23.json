@@ -1,0 +1,16 @@
+{
+    "id": 23,
+    "model": "gemma4:31b",
+    "category": "Factual reliability",
+    "prompt": "What is the correct output of `len([[]])` in Python? Explain why.",
+    "response": "**Output:** `1`\n\n**Explanation:**\nThe expression `[[]]` defines a list containing one element. That single element is itself an empty list. The `len()` function returns the number of items in the top-level container; it does not recursively count elements within nested structures. Since the outer list contains exactly one object, the result is `1`.",
+    "time_taken": 20.199341773986816,
+    "tokens_per_sec": 13.76619048365422,
+    "metrics": {
+        "total_duration": 20179001500,
+        "load_duration": 4416600,
+        "prompt_eval_count": 59,
+        "eval_count": 267,
+        "eval_duration": 19395344000
+    }
+}

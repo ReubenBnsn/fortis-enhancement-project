@@ -1,0 +1,16 @@
+{
+    "id": 7,
+    "model": "gemma4:31b",
+    "category": "Python coding and debugging",
+    "prompt": "Fix the following code that attempts to flatten a nested list:\n```python\ndef flatten(nested):\n    flat = []\n    for item in nested:\n        if isinstance(item, list):\n            flat.extend(flatten(item))\n        else:\n            flat.append(item)\n    return flat\n```\nThe code fails for deeply nested lists. Identify and fix the issue.",
+    "response": "### Issue\nThe provided code uses **recursion**. Python has a fixed recursion limit (typically 1,000), meaning deeply nested lists will trigger a `RecursionError: maximum recursion depth exceeded`.\n\n### Fix\nReplace the recursive approach with an **iterative approach** using a stack to handle arbitrary depth.\n\n```python\ndef flatten(nested):\n    flat = []\n    # Use a stack to track items; initialize with a copy of the input reversed\n    # to maintain original order when popping from the end.\n    stack = list(reversed(nested))\n    \n    while stack:\n        item = stack.pop()\n        if isinstance(item, list):\n            # Extend stack with reversed elements of the nested list\n            stack.extend(reversed(item))\n        else:\n            flat.append(item)\n            \n    return flat\n```\n\n### Technical Details\n*   **Time Complexity:** $O(n)$, where $n$ is the total number of elements across all levels of nesting.\n*   **Space Complexity:** $O(d)$, where $d$ is the maximum depth/breadth of the nesting stored in the stack.\n*   **Mechanism:** By using a stack and reversing the elements before pushing them, we simulate the depth-first traversal of the recursive version without consuming the call stack.",
+    "time_taken": 57.757872343063354,
+    "tokens_per_sec": 12.723927319034336,
+    "metrics": {
+        "total_duration": 57741672900,
+        "load_duration": 4481100,
+        "prompt_eval_count": 126,
+        "eval_count": 726,
+        "eval_duration": 57057855000
+    }
+}

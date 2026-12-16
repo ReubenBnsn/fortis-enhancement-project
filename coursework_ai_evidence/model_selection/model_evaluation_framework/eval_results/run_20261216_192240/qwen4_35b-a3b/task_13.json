@@ -1,0 +1,16 @@
+{
+    "id": 13,
+    "model": "qwen4:35b-a3b",
+    "category": "Technical reasoning",
+    "prompt": "Analyze the trade-offs between using lists and tuples in Python for different use cases.",
+    "response": "## Core Semantic Difference\n\n| Property | `list` | `tuple` |\n|---|---|---|\n| Mutability | Mutable (in-place ops) | Immutable (shallow) |\n| Hashable | No (`__hash__ = None`) | Yes, if all elements are hashable |\n| Length | Dynamic | Fixed at construction |\n| CPython layout | `PyObject**` obmalloc array with over-allocation + separate length/capacity | Fixed inline array of `PyObject*` |\n| `sys.getsizeof` | `56` empty; `88` for 1\u20134 items (capacity over-allocation) | `56 + 8n` |\n| Constant folding | Never interned | Tuple literals of constants are folded into `co_consts` and shared |\n| Hash caching | N/A | Cached in the tuple struct after first computation |\n\nThe immutability guarantee is the load-bearing property: it buys hashability, thread-safety without locks, safe sharing/aliasing, and structural invariants that the type system and runtime can rely on.\n\n## Performance Characteristics\n\n**Construction**\n- Tuple creation is faster for small fixed arity: no capacity negotiation, no over-allocation. `(1, 2, 3)` is a single allocation.\n- `list` construction from an iterable is a single pass with amortized growth; `list.append` is amortized O(1) but with reallocation spikes.\n\n**Growth patterns**\n- Building a tuple in a loop (`t = t + (x,)`) is **O(n\u00b2)** \u2014 each concatenation copies. Never do this.\n- Building a list in a loop is amortized O(n). Use a list, or accumulate into a generator and `tuple(gen)` once.\n\n**Element access / iteration**\n- Both are pointer indirection to `PyObject*`; iteration is within a few percent of each other. Tuples are marginally faster in CPython due to a simpler iterator and no mutation checks.\n- `UNPACK_SEQUENCE` is specialized for small tuples; tuple unpacking is faster than index-based access.\n\n**Mutation ops**\n- `list.insert(0, x)`, `list.pop(0)`, `list.remove(x)` are O(n) memmoves. Use `collections.deque` for O(1) end operations, or `heapq` for priority queues.\n- `list.sort()` is Timsort, in-place, O(n log n) with a stable guarantee. `sorted()` on a tuple materializes a list.\n\n**Memory**\n- Tuples win on density for fixed collections: no over-allocation slack, no separate capacity field.\n- `sys.getsizeof` is shallow \u2014 it does not recurse into elements. Measure nested structures with `pympler.asizeof` or by counting.\n\n## When to Use Each\n\n**Tuples**\n- Heterogeneous fixed-arity records (x/y coordinates, `(key, value)` pairs, DB rows).\n- Dictionary keys and set members \u2014 the only built-in composite that is hashable.\n- Multiple return values from functions (`return a, b",
+    "time_taken": 36.85198950767517,
+    "tokens_per_sec": 56.01390654632174,
+    "metrics": {
+        "total_duration": 36827327300,
+        "load_duration": 4128800,
+        "prompt_eval_count": 70,
+        "eval_count": 2048,
+        "eval_duration": 36562349000
+    }
+}

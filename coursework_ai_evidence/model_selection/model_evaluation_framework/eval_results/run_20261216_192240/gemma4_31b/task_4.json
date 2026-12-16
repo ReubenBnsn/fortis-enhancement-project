@@ -1,0 +1,16 @@
+{
+    "id": 4,
+    "model": "gemma4:31b",
+    "category": "Python coding and debugging",
+    "prompt": "Implement a class `LRUCache` with methods `get(key)` and `put(key, value)` that follow LRU eviction policy. The cache should have a fixed capacity. Permitted imports: None.",
+    "response": "```python\nclass Node:\n    def __init__(self, key=0, value=0):\n        self.key = key\n        self.value = value\n        self.prev = None\n        self.next = None\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = {}  # Maps key to Node\n        # Dummy head and tail to avoid null checks during pointer manipulation\n        self.head = Node()\n        self.tail = Node()\n        self.head.next = self.tail\n        self.tail.prev = self.head\n\n    def _remove(self, node: Node):\n        \"\"\"Removes a node from the doubly linked list.\"\"\"\n        prev_node = node.prev\n        next_node = node.next\n        prev_node.next = next_node\n        next_node.prev = prev_node\n\n    def _add(self, node: Node):\n        \"\"\"Adds a node to the front (most recently used) of the list.\"\"\"\n        node.next = self.head.next\n        node.prev = self.head\n        self.head.next.prev = node\n        self.head.next = node\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        node = self.cache[key]\n        self._remove(node)\n        self._add(node)\n        return node.value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            self._remove(self.cache[key])\n        \n        new_node = Node(key, value)\n        self.cache[key] = new_node\n        self._add(new_node)\n        \n        if len(self.cache) > self.capacity:\n            # Evict the least recently used (node before dummy tail)\n            lru_node = self.tail.prev\n            self._remove(lru_node)\n            del self.cache[lru_node.key]\n```",
+    "time_taken": 82.61048078536987,
+    "tokens_per_sec": 12.625824884176051,
+    "metrics": {
+        "total_duration": 82604142700,
+        "load_duration": 4827200,
+        "prompt_eval_count": 85,
+        "eval_count": 1035,
+        "eval_duration": 81974842000
+    }
+}

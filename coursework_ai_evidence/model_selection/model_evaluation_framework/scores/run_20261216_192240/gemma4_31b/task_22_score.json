@@ -1,0 +1,8 @@
+{
+    "id": "22",
+    "score": 11,
+    "max_score": 12,
+    "justification": "The response provides a comprehensive comparison of Python 2 and Python 3's handling of Unicode strings, including specific breaking change examples. It correctly identifies the architectural differences, type mappings, and the implications of implicit vs. explicit coercion. The examples are clear and relevant, demonstrating the key breaking changes. However, the response could have been slightly more concise, which is why it is deducted one point.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

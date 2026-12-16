@@ -1,0 +1,8 @@
+{
+    "id": "12",
+    "score": 8,
+    "max_score": 10,
+    "justification": "The response correctly explains dynamic typing and weak typing with appropriate examples. It accurately describes Python as dynamically typed but strongly typed. However, the explanation of weak typing could be more precise, as the term 'weak typing' is often used to describe languages that allow implicit type conversions, which is not the same as dynamic typing. The response could also benefit from a clearer distinction between dynamic typing and strong typing in Python.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

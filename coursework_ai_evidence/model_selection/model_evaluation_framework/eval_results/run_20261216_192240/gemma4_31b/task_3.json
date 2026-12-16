@@ -1,0 +1,16 @@
+{
+    "id": 3,
+    "model": "gemma4:31b",
+    "category": "Python coding and debugging",
+    "prompt": "Write a function `is_palindrome(s)` that checks if a string is a palindrome (ignoring case and non-alphanumeric characters). Permitted imports: `re`.",
+    "response": "```python\nimport re\n\ndef is_palindrome(s: str) -> bool:\n    \"\"\"\n    Checks if a string is a palindrome, ignoring case and non-alphanumeric characters.\n    \"\"\"\n    # Remove non-alphanumeric characters and convert to lowercase\n    cleaned = re.sub(r'[^a-zA-Z0-9]', '', s).lower()\n    # Compare string with its reverse\n    return cleaned == cleaned[::-1]\n```",
+    "time_taken": 31.046820878982544,
+    "tokens_per_sec": 15.002733537705373,
+    "metrics": {
+        "total_duration": 31036356300,
+        "load_duration": 3914200,
+        "prompt_eval_count": 78,
+        "eval_count": 454,
+        "eval_duration": 30261152000
+    }
+}

@@ -1,0 +1,19 @@
+Entity,Type,Avg Percentage
+deepseek-r1_32b,Model,88.26666666666667
+gemma4_31b,Model,88.5
+qwen4_35b-a3b,Model,73.53333333333333
+deepseek-r1_32b,Category: Cybersecurity analysis,93.33333333333334
+deepseek-r1_32b,Category: Factual reliability,98.0
+deepseek-r1_32b,Category: Instruction-following,91.66666666666667
+deepseek-r1_32b,Category: Python coding and debugging,76.9047619047619
+deepseek-r1_32b,Category: Technical reasoning,88.05555555555556
+gemma4_31b,Category: Cybersecurity analysis,94.5
+gemma4_31b,Category: Factual reliability,98.33333333333333
+gemma4_31b,Category: Instruction-following,100.0
+gemma4_31b,Category: Python coding and debugging,69.04761904761905
+gemma4_31b,Category: Technical reasoning,94.16666666666667
+qwen4_35b-a3b,Category: Cybersecurity analysis,78.66666666666666
+qwen4_35b-a3b,Category: Factual reliability,40.0
+qwen4_35b-a3b,Category: Instruction-following,100.0
+qwen4_35b-a3b,Category: Python coding and debugging,67.38095238095238
+qwen4_35b-a3b,Category: Technical reasoning,95.55555555555556

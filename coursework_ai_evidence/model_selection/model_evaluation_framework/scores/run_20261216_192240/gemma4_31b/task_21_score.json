@@ -1,0 +1,8 @@
+{
+    "id": "21",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response provides a comprehensive and accurate explanation of the GIL, its technical rationale, and its impact on multi-threading. It correctly distinguishes between CPU-bound and I/O-bound tasks and supports its claims with references to the Python documentation. The summary table effectively reinforces the key points.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

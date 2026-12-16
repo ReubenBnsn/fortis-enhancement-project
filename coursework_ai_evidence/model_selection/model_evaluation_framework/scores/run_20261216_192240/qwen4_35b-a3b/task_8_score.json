@@ -1,0 +1,11 @@
+{
+    "id": "8",
+    "score": 8,
+    "max_score": 10,
+    "justification": "The candidate correctly identifies the average time complexity as O(n) and acknowledges the O(n\u00b2) worst-case scenario due to hash collisions, which is accurate. The space complexity analysis is also correct. The candidate provides multiple valid optimizations, including the reference optimization for sorted input. However, the candidate's response is overly verbose and includes unnecessary details (e.g., constant-factor optimizations, streaming scenarios, and probabilistic methods) that do not directly address the question. The correctness issue about repeated entries is valid but not directly relevant to the time complexity or optimization asked for. The response could have been more concise and focused.",
+    "factual_errors": [],
+    "unsupported_claims": [
+        "The claim that the O(n\u00b2) worst case is 'essentially unreachable' for `int` keys in CPython is not universally true and depends on implementation details.",
+        "The assertion that `np.unique` is O(n log n) is correct, but the claim that it 'wins by orders of magnitude on constant factors' is an unsupported generalization without benchmarking data."
+    ]
+}

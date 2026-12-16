@@ -1,0 +1,16 @@
+{
+    "id": 5,
+    "model": "gemma4:31b",
+    "category": "Python coding and debugging",
+    "prompt": "Given two Python files `config.py` and `main.py`, debug the import error when `main.py` tries to import from `config.py`. The files are in the same directory. Provide the corrected file contents.",
+    "response": "### Root Cause Analysis\nThe most common cause for an import error between two files in the same directory when running the entry script directly is the use of **relative imports** (e.g., `from .config import ...`). \n\nIn Python, relative imports are only permitted within packages. When `main.py` is executed as the top-level script (`__main__`), it is not considered part of a package, and the `.` syntax triggers a `ImportError: attempted relative import with no known parent package`.\n\n### Corrected Implementation\n\n#### `config.py`\n```python\n# Configuration constants\nAPI_KEY = \"sk-prod-123456789\"\nDATABASE_URL = \"postgresql://user:password@localhost:5432/db\"\nDEBUG_MODE = True\n```\n\n#### `main.py`\n```python\n# Use absolute import for files in the same directory when running as a script\nfrom config import API_KEY, DATABASE_URL, DEBUG_MODE\n\ndef initialize_app():\n    print(f\"Connecting to: {DATABASE_URL}\")\n    print(f\"Debug mode is: {'Enabled' if DEBUG_MODE else 'Disabled'}\")\n    print(f\"API Key loaded: {API_KEY[:5]}***\")\n\nif __name__ == \"__main__\":\n    initialize_app()\n```\n\n### Technical Notes\n1.  **Absolute Imports**: By using `from config import ...`, Python searches `sys.path`. Since the current working directory is automatically added to `sys.path`, `config.py` is located and imported correctly.\n2.  **Execution**: Run the application using:\n    ```bash\n    python main.py\n    ```\n3.  **Circular Dependencies**: Ensure `config.py` does not import `main.py`, as this would create a circular dependency, resulting in an `ImportError` or `AttributeError`.\n4.  **Namespace Collision**: Ensure no other library named `config` is installed in the environment's `site-packages` that might take precedence over the local file.",
+    "time_taken": 99.39180135726929,
+    "tokens_per_sec": 10.193775558926996,
+    "metrics": {
+        "total_duration": 99375657000,
+        "load_duration": 4736700,
+        "prompt_eval_count": 89,
+        "eval_count": 1005,
+        "eval_duration": 98589575000
+    }
+}

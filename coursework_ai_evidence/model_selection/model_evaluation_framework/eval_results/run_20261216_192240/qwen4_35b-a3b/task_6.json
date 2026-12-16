@@ -1,0 +1,16 @@
+{
+    "id": 6,
+    "model": "qwen4:35b-a3b",
+    "category": "Python coding and debugging",
+    "prompt": "Write a decorator `@retry(max_attempts=3)` that retries a function call up to `max_attempts` times if it raises an exception. Permitted imports: None.",
+    "response": "```python\ndef retry(max_attempts=3):\n    \"\"\"Return a decorator that retries the wrapped callable up to `max_attempts` times.\"\"\"\n    if not isinstance(max_attempts, int) or max_attempts < 1:\n        raise ValueError(\"max_attempts must be an integer >= 1\")\n\n    def decorator(func):\n        def wrapper(*args, **kwargs):\n            attempts = 0\n            while True:\n                attempts += 1\n                try:\n                    return func(*args, **kwargs)\n                except Exception:\n                    if attempts >= max_attempts:\n                        raise\n\n        # Preserve function metadata without functools.wraps (no imports allowed).\n        wrapper.__name__ = getattr(func, \"__name__\", \"wrapper\")\n        wrapper.__qualname__ = getattr(func, \"__qualname__\", wrapper.__name__)\n        wrapper.__doc__ = func.__doc__\n        wrapper.__module__ = getattr(func, \"__module__\", __name__)\n        wrapper.__wrapped__ = func\n        wrapper.__dict__.update(getattr(func, \"__dict__\", {}))\n        return wrapper\n\n    return decorator\n```\n\nUsage:\n\n```python\n@retry(max_attempts=5)\ndef fetch(url):\n    ...\n```\n\nDesign notes:\n\n- **`except Exception`, not `except BaseException`** \u2014 `KeyboardInterrupt`, `SystemExit`, and `GeneratorExit` propagate immediately, so the process remains interruptible.\n- **Reraises the original exception** with its original traceback (bare `raise` inside the handler), rather than wrapping it.\n- **Fresh attempt counter per call** \u2014 the counter lives in `wrapper`'s frame, so the decorator is safe for concurrent/reentrant use.\n- **Metadata copied manually** since `functools` is unavailable; `__wrapped__` keeps `inspect.signature` and `inspect.unwrap` working.\n- **No backoff** \u2014 the retry is immediate. To add it, inject a `delay`/`backoff` parameter and call a sleep primitive (e.g. `time.sleep`) inside the `except` block, which would require importing `time`.",
+    "time_taken": 13.327669858932495,
+    "tokens_per_sec": 65.14532862668577,
+    "metrics": {
+        "total_duration": 13313576800,
+        "load_duration": 4476000,
+        "prompt_eval_count": 88,
+        "eval_count": 848,
+        "eval_duration": 13017050000
+    }
+}

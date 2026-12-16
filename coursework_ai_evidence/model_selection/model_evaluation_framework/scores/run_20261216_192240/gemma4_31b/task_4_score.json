@@ -1,0 +1,8 @@
+{
+    "id": "4",
+    "score": 15,
+    "max_score": 15,
+    "justification": "The candidate's implementation correctly uses a doubly linked list and a hash map to achieve O(1) average time complexity for both get and put operations. The LRU eviction policy is properly enforced by moving accessed nodes to the front of the list and evicting the tail node when capacity is exceeded. The code is well-structured with helper methods for node removal and addition, and it handles edge cases such as updating existing keys and evicting the least recently used item.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

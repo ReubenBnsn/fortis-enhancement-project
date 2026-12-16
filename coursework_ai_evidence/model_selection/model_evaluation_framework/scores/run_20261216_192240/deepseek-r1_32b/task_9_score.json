@@ -1,0 +1,8 @@
+{
+    "id": "9",
+    "score": 10,
+    "max_score": 12,
+    "justification": "The candidate correctly identifies the space complexity of both recursive (O(n)) and iterative (O(1)) Fibonacci implementations and provides accurate implementations. However, the reference answer also mentions time complexity (O(2^n) for recursive and O(n) for iterative), which the candidate does not address. This omission reduces the score.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

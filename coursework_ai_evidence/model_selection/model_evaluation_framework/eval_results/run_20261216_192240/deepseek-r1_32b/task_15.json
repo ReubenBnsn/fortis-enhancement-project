@@ -1,0 +1,16 @@
+{
+    "id": 15,
+    "model": "deepseek-r1:32b",
+    "category": "Cybersecurity analysis",
+    "prompt": "Explain how to secure a Python web application against CSRF attacks. Provide implementation details.",
+    "response": "To secure a Python web application against CSRF attacks, follow these steps:\n\n1. **Install Flask-WTF**:\n   ```bash\n   pip install Flask-WTF\n   ```\n\n2. **Initialize CSRF Protection**:\n   ```python\n   from flask import Flask\n   from flask_wtf.csrf import CSRFProtect\n\n   app = Flask(__name__)\n   CSRFProtect(app)\n   ```\n\n3. **Configure the Secret Key**:\n   ```python\n   app.secret_key = 'your-secret-key-here'\n   ```\n\n4. **Use CSRF Tokens in Forms**:\n   - Create a form using Flask-WTF:\n     ```python\n     from flask_wtf import FlaskForm\n     from wtforms import StringField, SubmitField\n\n     class MyForm(FlaskForm):\n         name = StringField('Name')\n         submit = SubmitField('Submit')\n     ```\n   - In your template, include the CSRF token:\n     ```html\n     <form method=\"post\">\n         {{ form.hidden_tag() }}\n         {{ form.name.label }} {{ form.name() }}\n         {{ form.submit() }}\n     </form>\n     ```\n\n5. **Handle AJAX Requests**:\n   - Include the CSRF token in AJAX headers:\n     ```javascript\n     $.ajaxSetup({\n         headers: {\n             'X-CSRFToken': '{{ csrf_token() }}'\n         }\n     });\n     ```\n\n6. **Test the Implementation**:\n   - Write unit tests to ensure CSRF protection is working:\n     ```python\n     from flask.testing import FlaskClient\n\n     def test_csrf_protection(client: FlaskClient):\n         response = client.post('/submit', data={})\n         assert response.status_code == 400\n     ```\n\n7. **Use HTTPS and Secure Cookies**:\n   - Ensure your application uses HTTPS.\n   - Configure cookies with `Secure` and `HttpOnly` flags, and set `SameSite='Lax'` or `SameSite='Strict'`.\n\nBy following these steps, you effectively implement CSRF protection in your Flask application, safeguarding against potential attacks.",
+    "time_taken": 170.0556399822235,
+    "tokens_per_sec": 6.4676821734908785,
+    "metrics": {
+        "total_duration": 170029860000,
+        "load_duration": 4150700,
+        "prompt_eval_count": 46,
+        "eval_count": 1095,
+        "eval_duration": 169303310000
+    }
+}

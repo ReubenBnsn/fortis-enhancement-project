@@ -1,0 +1,8 @@
+{
+    "id": 14,
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate correctly identified the SQL injection vulnerability caused by direct string concatenation and provided the proper fix using parameterized queries. The fixed code matches the reference answer exactly. The additional recommendations (input validation, connection management, and error handling) are valid best practices that enhance security and robustness, though they are not required by the scoring criteria.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

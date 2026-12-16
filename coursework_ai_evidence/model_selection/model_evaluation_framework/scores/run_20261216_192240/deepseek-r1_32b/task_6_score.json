@@ -1,0 +1,8 @@
+{
+    "id": "6",
+    "score": 11,
+    "max_score": 12,
+    "justification": "The candidate's implementation correctly handles the retry logic and exception handling. However, it unnecessarily captures the exception (`as e`) which is not used, and the condition `if attempt == max_attempts` is redundant since the loop will exit naturally when `attempt` reaches `max_attempts`. The reference answer is more concise and idiomatic.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

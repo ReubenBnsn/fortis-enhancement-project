@@ -1,0 +1,8 @@
+{
+    "id": "10",
+    "score": 8,
+    "max_score": 8,
+    "justification": "The response correctly explains Python's garbage collection mechanism, detailing both reference counting and the generational garbage collector. It accurately describes how reference counting works, its deterministic nature, and its O(1) incremental cost. The response also clearly explains the circular reference issue and how the cyclic collector addresses it, including the generational policy and detection algorithm. The explanation is thorough and aligns well with the reference answer.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

@@ -1,0 +1,8 @@
+{
+    "id": "12",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response clearly explains the difference between dynamic typing and strong typing in Python, using correct terminology and providing relevant examples. It correctly identifies Python as dynamically typed (types checked at runtime) and strongly typed (no implicit coercion), and contrasts this with other languages. The explanation is thorough and addresses the key points of the question.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

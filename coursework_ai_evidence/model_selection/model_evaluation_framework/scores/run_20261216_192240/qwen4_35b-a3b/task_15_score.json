@@ -1,0 +1,8 @@
+{
+    "id": "15",
+    "score": 0,
+    "max_score": 12,
+    "justification": "The candidate response is empty and does not provide any explanation or implementation details for securing a Python web application against CSRF attacks.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

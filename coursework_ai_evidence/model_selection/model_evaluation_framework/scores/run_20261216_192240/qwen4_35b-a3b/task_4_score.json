@@ -1,0 +1,8 @@
+{
+    "id": "4",
+    "score": 15,
+    "max_score": 15,
+    "justification": "The candidate's implementation correctly follows the LRU eviction policy with O(1) average time complexity for both get and put operations. It uses a hash map for O(1) lookups and a doubly linked list to maintain the order of usage, which is optimal for LRU. The reference answer uses a list to track order, which results in O(n) time complexity for remove operations, making the candidate's solution technically superior. The candidate's solution also includes additional features like __slots__ for memory efficiency and sentinel nodes to simplify list operations, which are not present in the reference answer but do not detract from correctness. The candidate's solution adheres to the constraints (no imports) and correctly handles edge cases like capacity validation.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

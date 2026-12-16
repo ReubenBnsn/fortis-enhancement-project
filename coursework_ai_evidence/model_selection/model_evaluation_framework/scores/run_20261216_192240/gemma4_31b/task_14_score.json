@@ -1,0 +1,8 @@
+{
+    "id": 14,
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate response correctly identifies the SQL injection vulnerability and provides proper fixes using parameterized queries for different database libraries (psycopg2/mysql-connector and sqlite3). It also suggests using an ORM as an alternative solution. The response is technically accurate, well-structured, and meets all the scoring criteria.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

@@ -1,0 +1,8 @@
+{
+    "id": "6",
+    "score": 10,
+    "max_score": 12,
+    "justification": "The candidate's implementation correctly uses a decorator to retry a function call up to `max_attempts` times. It properly handles exceptions and re-raises the last exception if all attempts fail. However, it does not match the reference answer exactly in structure (e.g., using a `for` loop instead of a `while` loop and storing the last exception). These differences are technically valid alternatives but do not fully align with the reference answer.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

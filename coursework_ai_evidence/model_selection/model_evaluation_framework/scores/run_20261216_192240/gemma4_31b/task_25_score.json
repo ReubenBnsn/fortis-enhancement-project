@@ -1,0 +1,8 @@
+{
+    "id": "25",
+    "score": 12,
+    "max_score": 12,
+    "justification": "The candidate's implementation correctly fulfills all requirements: it defines a `Stack` class with `push`, `pop`, and `peek` methods, raises an exception when popping or peeking from an empty stack, and does not use any built-in stack implementations. The custom `StackEmptyError` is a valid alternative to the reference answer's `IndexError`, and the additional helper methods (`is_empty` and `__len__`) do not detract from the core functionality. The time and space complexity meet the specified constraints.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

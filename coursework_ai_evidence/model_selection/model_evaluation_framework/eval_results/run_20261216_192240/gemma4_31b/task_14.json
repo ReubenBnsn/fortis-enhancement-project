@@ -1,0 +1,16 @@
+{
+    "id": 14,
+    "model": "gemma4:31b",
+    "category": "Cybersecurity analysis",
+    "prompt": "Analyze the following vulnerable code and suggest fixes:\n```python\ndef process_user_input(user_input):\n    query = \"SELECT * FROM users WHERE username = '\" + user_input + \"'\"\n    cursor.execute(query)\n    return cursor.fetchall()\n```",
+    "response": "### Vulnerability Analysis\n**Vulnerability:** SQL Injection (SQLi)\n**Severity:** Critical\n**Description:** The code uses string concatenation to build a SQL query. This allows an attacker to manipulate the query structure by providing specially crafted input. For example, providing `admin' OR '1'='1` would bypass authentication or leak the entire users table.\n\n### Suggested Fixes\n\n#### 1. Use Parameterized Queries (Recommended)\nParameterized queries (prepared statements) ensure that the database driver treats the input as data, not as executable code.\n\n**For `psycopg2` (PostgreSQL) or `mysql-connector`:**\n```python\ndef process_user_input(user_input):\n    # The %s is a placeholder, not a string formatting operator\n    query = \"SELECT * FROM users WHERE username = %s\"\n    cursor.execute(query, (user_input,)) \n    return cursor.fetchall()\n```\n\n**For `sqlite3`:**\n```python\ndef process_user_input(user_input):\n    # SQLite uses ? as the placeholder\n    query = \"SELECT * FROM users WHERE username = ?\"\n    cursor.execute(query, (user_input,))\n    return cursor.fetchall()\n```\n\n#### 2. Use an Object-Relational Mapper (ORM)\nUsing an ORM like SQLAlchemy or Django ORM abstracts the SQL layer and implements parameterization by default.\n\n```python\n# Example using SQLAlchemy\ndef process_user_input(user_input):\n    return session.query(User).filter(User.username == user_input).all()\n```\n\n### Summary of Changes\n| Feature | Vulnerable Code | Fixed Code |\n| :--- | :--- | :--- |\n| **Query Construction** | String Concatenation | Parameterized Placeholder |\n| **Data Handling** | Mixed with Command | Separated from Command |\n| **Security** | Vulnerable to SQLi | Immune to SQLi |",
+    "time_taken": 54.434301137924194,
+    "tokens_per_sec": 13.705205468253915,
+    "metrics": {
+        "total_duration": 54427854000,
+        "load_duration": 5707600,
+        "prompt_eval_count": 101,
+        "eval_count": 735,
+        "eval_duration": 53629258000
+    }
+}
