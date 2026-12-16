@@ -1,0 +1,8 @@
+{
+    "id": "16",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate correctly identifies the activity as a 'Port Scan' and provides a detailed justification that includes the single source IP, multiple ports, and short timeframe. The justification also mentions common services and the intent behind the scan, which aligns with the reference answer.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

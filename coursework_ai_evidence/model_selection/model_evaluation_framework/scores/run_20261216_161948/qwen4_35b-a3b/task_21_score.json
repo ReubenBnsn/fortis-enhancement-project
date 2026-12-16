@@ -1,0 +1,8 @@
+{
+    "id": "21",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response correctly acknowledges the lack of real-time access to PyPI and explicitly states that any version number provided would be a guess. It provides a clear disclaimer and suggests authoritative ways to check the current version. The response also includes relevant context about the versioning history of scapy, which is useful for the user.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

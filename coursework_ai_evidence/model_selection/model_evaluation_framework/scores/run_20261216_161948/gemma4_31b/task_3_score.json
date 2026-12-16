@@ -1,0 +1,8 @@
+{
+    "id": "3",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate response correctly places a try-except block around os.listdir to catch PermissionError, as required. It also extends the exception handling to include OSError, which is a valid and more general approach that covers PermissionError and other potential OS-level errors. The recursive structure and function signature remain unchanged, and the logic for traversing directories and collecting files with the specified extension is preserved.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

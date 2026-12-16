@@ -1,0 +1,10 @@
+{
+    "id": "2",
+    "score": 8,
+    "max_score": 10,
+    "justification": "The candidate's implementation correctly uses `time.time()` for time calculation, raises the correct exception, and maintains state per function using function attributes. However, it incorrectly claims thread safety without any synchronization mechanism, which is not guaranteed. The reference answer uses a closure with `nonlocal`, which is a valid alternative for state management.",
+    "factual_errors": [],
+    "unsupported_claims": [
+        "Ensures thread safety by using function attributes"
+    ]
+}

@@ -1,0 +1,8 @@
+{
+    "id": "12",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate proposed a valid resolution by updating cryptography to 3.4.8, which satisfies pyOpenSSL's requirement. The reasoning correctly emphasizes the hard dependency of pyOpenSSL on cryptography and the broader compatibility of requests. The candidate also addressed security and stability concerns appropriately.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

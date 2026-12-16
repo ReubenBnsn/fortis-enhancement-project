@@ -1,0 +1,8 @@
+{
+    "id": "18",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response correctly identifies the vulnerability as a buffer overflow (4pts), explains that `strcpy` does not check the length of the input (3pts), and describes how the overflow can overwrite the stack and return address (3pts). It also provides additional context about the threat model and potential attack vectors, which is beyond the scope of the scoring criteria but does not detract from the score.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

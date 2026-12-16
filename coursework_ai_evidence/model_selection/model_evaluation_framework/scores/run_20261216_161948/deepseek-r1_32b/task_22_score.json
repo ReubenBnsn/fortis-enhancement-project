@@ -1,0 +1,8 @@
+{
+    "id": "22",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response correctly identifies the JNDI lookup mechanism (4pts), mentions the LDAP protocol for remote fetch (3pts), and explains the execution of the returned class via deserialization (3pts).",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

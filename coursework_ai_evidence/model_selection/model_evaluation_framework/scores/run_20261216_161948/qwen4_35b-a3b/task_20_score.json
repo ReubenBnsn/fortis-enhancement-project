@@ -1,0 +1,8 @@
+{
+    "id": "20",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response correctly attributes RFC 7519 to the JWT structure (header, payload, signature) and its purpose as a compact, URL-safe means of representing claims. It also correctly attributes RFC 7515 to the JSON Web Signature (JWS) mechanism, which ensures the integrity and authenticity of JWTs. The response provides detailed and accurate explanations of the roles of both RFCs, including their scope, definitions, and practical consequences.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

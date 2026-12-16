@@ -1,0 +1,8 @@
+{
+    "id": "3",
+    "score": 8,
+    "max_score": 10,
+    "justification": "The candidate's solution correctly identifies the need to handle permission errors and uses a try-except block to catch them. However, it catches the broader `OSError` instead of the more specific `PermissionError`, which is less precise than the reference answer. The logic and structure are otherwise correct, and the function signature and imports match the requirements.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

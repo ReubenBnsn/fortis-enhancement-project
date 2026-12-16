@@ -1,0 +1,8 @@
+{
+    "id": "22",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response fully addresses all scoring criteria: it mentions JNDI lookups (4pts), the LDAP protocol/remote fetch (3pts), and the execution of the returned class (3pts). The explanation is detailed and technically accurate, covering the attack chain and the core flaw in Log4j2's message pattern lookups.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

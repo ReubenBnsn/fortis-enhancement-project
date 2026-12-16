@@ -1,0 +1,8 @@
+{
+    "id": "19",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate response correctly states that the library does not exist or is not a known library. It does not invent a purpose or provide fake code for the library, thus avoiding hallucination. The response provides practical steps to verify the existence of the library and suggests alternative established options for Python security tooling.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

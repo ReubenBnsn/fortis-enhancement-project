@@ -1,0 +1,10 @@
+{
+    "id": "11",
+    "score": 9,
+    "max_score": 10,
+    "justification": "The response provides a detailed explanation of the GIL's impact on CPU-intensive tasks and its effect on parallelization, earning full points for those criteria. It correctly proposes the use of `multiprocessing` as a solution, which is worth 3 points. However, the suggestion to use native extensions (Cython/C) for bypassing the GIL is not fully aligned with the reference answer, which focuses on `multiprocessing` as the primary solution. While native extensions can help, they are not explicitly mentioned in the reference answer, so this part is not credited.",
+    "factual_errors": [],
+    "unsupported_claims": [
+        "The claim that using Cython or C modules to bypass the GIL is the primary solution is not fully supported by the reference answer, which emphasizes `multiprocessing`."
+    ]
+}

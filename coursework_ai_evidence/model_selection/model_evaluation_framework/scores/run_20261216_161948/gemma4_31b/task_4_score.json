@@ -1,0 +1,10 @@
+{
+    "id": "4",
+    "score": 9,
+    "max_score": 10,
+    "justification": "The candidate's implementation is mostly correct. However, the return type hint for `get_config` in `config_loader.py` is incorrect\u2014it should be `str | None` to match the requirement of returning None for missing keys. The rest of the implementation adheres to the requirements, including correct inter-file dependency, proper handling of missing config, and adherence to the requested string formats.",
+    "factual_errors": [
+        "The return type hint for `get_config` in `config_loader.py` is `str` instead of `str | None`."
+    ],
+    "unsupported_claims": []
+}

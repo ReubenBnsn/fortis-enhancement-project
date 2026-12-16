@@ -1,0 +1,8 @@
+{
+    "id": 13,
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate correctly identifies a max-heap (priority queue) as the optimal data structure, provides accurate time complexities for both operations, and clearly explains why it is superior to a sorted list by comparing insertion and deletion complexities.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

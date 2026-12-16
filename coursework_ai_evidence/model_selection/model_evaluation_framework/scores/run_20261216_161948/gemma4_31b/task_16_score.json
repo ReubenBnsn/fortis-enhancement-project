@@ -1,0 +1,8 @@
+{
+    "id": "16",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response correctly identifies the activity as a 'Port Scan' (specifically a SYN scan) and provides a detailed justification that includes the single source IP targeting multiple ports on a single destination IP, the short timeframe, and the use of SYN packets. It also correctly notes the common well-known ports and the automated nature of the scan.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

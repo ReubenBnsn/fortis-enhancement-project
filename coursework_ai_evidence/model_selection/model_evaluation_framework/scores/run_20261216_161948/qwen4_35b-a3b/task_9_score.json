@@ -1,0 +1,8 @@
+{
+    "id": "9",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate correctly identifies the time complexity as O(n) with thorough justification, including average-case set operations and amortized analysis. The space complexity is correctly stated as O(n) with clear reasoning about the worst-case scenario. The candidate also provides insightful caveats and practical improvements, which are not required but demonstrate deep understanding.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

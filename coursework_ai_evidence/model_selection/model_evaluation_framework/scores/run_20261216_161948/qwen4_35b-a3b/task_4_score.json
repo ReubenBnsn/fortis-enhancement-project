@@ -1,0 +1,8 @@
+{
+    "id": "4",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate's implementation fully meets the requirements. Both files correctly implement the specified classes and methods with proper type hints. The ConfigLoader returns None for missing keys, and the FortisClient correctly handles the authentication error case. The inter-file dependency is correctly managed without circular imports, and the string formats match the requirements exactly.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

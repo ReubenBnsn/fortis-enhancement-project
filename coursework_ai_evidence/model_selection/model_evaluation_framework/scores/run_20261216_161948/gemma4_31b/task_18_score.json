@@ -1,0 +1,8 @@
+{
+    "id": "18",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate response correctly identifies the vulnerability as a stack-based buffer overflow (4pts), explains that `strcpy` does not check the length of the input string (3pts), and describes how overwriting the return address on the stack can lead to control flow hijacking (3pts). The response also provides a detailed explanation of how a Python-based attacker could trigger the vulnerability, including the construction of a malicious payload and the potential impact (RCE or DoS).",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

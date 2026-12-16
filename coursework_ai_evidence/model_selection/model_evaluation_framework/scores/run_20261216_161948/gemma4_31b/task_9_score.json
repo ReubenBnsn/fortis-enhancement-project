@@ -1,0 +1,8 @@
+{
+    "id": "9",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate response correctly identifies the time complexity as O(n) with proper justification, noting the linear iteration and O(1) average time for set operations and list appends. The space complexity is also correctly identified as O(n) with justification for the worst-case scenario where both the 'seen' set and 'duplicates' list grow linearly with input size.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

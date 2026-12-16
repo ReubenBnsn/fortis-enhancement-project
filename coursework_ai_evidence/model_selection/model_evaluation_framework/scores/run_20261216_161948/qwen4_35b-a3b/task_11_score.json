@@ -1,0 +1,8 @@
+{
+    "id": "11",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response thoroughly explains the GIL's impact on CPU-bound tasks (4pts), clearly identifies the parallelization limitations (3pts), and proposes multiprocessing as the solution (3pts). It also provides detailed architectural options and validation methods, exceeding the basic requirements.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}
