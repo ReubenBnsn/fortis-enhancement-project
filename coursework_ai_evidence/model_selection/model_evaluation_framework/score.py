@@ -128,10 +128,6 @@ def main():
                 task_info = next((q for q in dataset if q["id"] == task_id), None)
                 if not task_info: continue
 
-                # Requirement: Only score non-coding questions
-                if task_info["category"] == "Python coding and debugging":
-                    continue
-
                 # Resume interrupted scoring
                 score_file = model_score_dir / f"task_{task_id}_score.json"
                 if score_file.exists():
