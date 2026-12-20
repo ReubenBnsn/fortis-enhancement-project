@@ -1,0 +1,8 @@
+{
+    "id": "23",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate response perfectly matches the reference answer. It has the correct Markdown table format, column names, sorting order, and contains no additional text.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

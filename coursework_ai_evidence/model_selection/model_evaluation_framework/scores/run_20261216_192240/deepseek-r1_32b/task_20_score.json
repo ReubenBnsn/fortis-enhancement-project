@@ -1,0 +1,8 @@
+{
+    "id": "20",
+    "score": 8,
+    "max_score": 8,
+    "justification": "The response correctly identifies the average O(1) time complexity for get, set, delete, and 'in' operations, and O(n) for iteration and length operations. It provides proper justification by referencing the hash table implementation and amortized analysis for resizing. The response also correctly notes that worst-case scenarios (e.g., hash collisions) can degrade performance to O(n), though Python's implementation mitigates this.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

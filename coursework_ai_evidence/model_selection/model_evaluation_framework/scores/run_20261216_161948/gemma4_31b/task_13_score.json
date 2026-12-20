@@ -1,0 +1,8 @@
+{
+    "id": 13,
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate correctly identifies a Max-Binary Heap as the optimal data structure, provides accurate time complexities for both operations, and thoroughly contrasts the heap with a sorted list, highlighting the O(n) insertion cost of the latter. The justification is clear, technically sound, and addresses scalability concerns relevant to a real-time system.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

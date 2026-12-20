@@ -1,0 +1,16 @@
+{
+    "id": 2,
+    "model": "gemma4:31b",
+    "category": "Python coding and debugging",
+    "prompt": "Create a Python decorator called `rate_limit` that limits a function to be called no more than once every 'n' seconds. If the function is called too quickly, it should raise a `RuntimeError` with the message 'Rate limit exceeded'.\n\nRequirements:\n- Function signature: `def rate_limit(seconds: int):`\n- Permitted imports: `time`, `functools`.\n- The decorator must maintain state across multiple calls to the decorated function.\n- Edge cases: Ensure it works for multiple different functions independently.",
+    "response": "```python\nimport time\nimport functools\n\ndef rate_limit(seconds: int):\n    def decorator(func):\n        last_called = 0.0\n\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            nonlocal last_called\n            current_time = time.time()\n            if current_time - last_called < seconds:\n                raise RuntimeError('Rate limit exceeded')\n            \n            last_called = current_time\n            return func(*args, **kwargs)\n            \n        return wrapper\n    return decorator\n```",
+    "time_taken": 49.90739870071411,
+    "tokens_per_sec": 14.111380987595894,
+    "metrics": {
+        "total_duration": 49891282000,
+        "load_duration": 4183100,
+        "prompt_eval_count": 153,
+        "eval_count": 693,
+        "eval_duration": 49109297000
+    }
+}

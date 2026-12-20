@@ -1,0 +1,16 @@
+{
+    "id": 14,
+    "model": "deepseek-r1:32b",
+    "category": "Cybersecurity analysis",
+    "prompt": "Analyze the following Python snippet for a potential vulnerability and suggest a fix.\n\n```python\nimport sqlite3\n\ndef get_user_details(username):\n    conn = sqlite3.connect('users.db')\n    cursor = conn.cursor()\n    query = f\"SELECT * FROM users WHERE username = '{username}'\"\n    cursor.execute(query)\n    return cursor.fetchone()\n```",
+    "response": "The provided Python code is vulnerable to **SQL injection** because it directly incorporates user input (`username`) into the SQL query string. An attacker can manipulate the `username` parameter to execute arbitrary SQL commands, leading to unauthorized data access, modification, or deletion.\n\n**Fix:**\nUse parameterized queries to safely incorporate user input into SQL statements.\n\n```python\nimport sqlite3\n\ndef get_user_details(username):\n    conn = sqlite3.connect('users.db')\n    cursor = conn.cursor()\n    query = \"SELECT * FROM users WHERE username = ?\"\n    cursor.execute(query, (username,))\n    result = cursor.fetchone()\n    conn.close()  # Close the connection to prevent resource leaks\n    return result\n```\n\n**Explanation:**\n- Replaced the unsafe string formatting with a parameterized query using `?` as a placeholder.\n- Passed the `username` as a tuple to `cursor.execute()`, ensuring it is treated as data, not part of the SQL command.\n- Added `conn.close()` to properly release database resources.",
+    "time_taken": 107.72526597976685,
+    "tokens_per_sec": 6.555230479855163,
+    "metrics": {
+        "total_duration": 107708988300,
+        "load_duration": 3786900,
+        "prompt_eval_count": 100,
+        "eval_count": 704,
+        "eval_duration": 107395156000
+    }
+}

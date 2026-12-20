@@ -1,0 +1,8 @@
+{
+    "id": "24",
+    "score": 8,
+    "max_score": 8,
+    "justification": "The candidate provided three technically correct implementations that meet all requirements (no loops or list comprehensions, correct logic). The first solution using `filter` and `sum` is efficient and idiomatic. The second solution using `reduce` is also correct but less efficient. The third solution using recursion is correct but has performance limitations. All solutions handle edge cases like empty input and zero correctly. The candidate also provided useful notes about zero handling, boolean handling, and non-numeric elements.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

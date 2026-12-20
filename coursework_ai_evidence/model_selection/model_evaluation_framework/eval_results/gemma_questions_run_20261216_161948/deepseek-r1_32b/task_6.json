@@ -1,0 +1,16 @@
+{
+    "id": 6,
+    "model": "deepseek-r1:32b",
+    "category": "Python coding and debugging",
+    "prompt": "Implement a function `calculate_traffic_burst` that uses a sliding window approach to find the maximum number of requests in any 5-second window. \n\nRequirements:\n- Function signature: `def calculate_traffic_burst(timestamps: list[float]) -> int:`\n- `timestamps` is a sorted list of floats representing seconds from start.\n- The window is inclusive: [t, t + 5].\n- Permitted imports: None.\n- Example: `[1.0, 1.1, 1.2, 6.1, 6.2]` should return 3 (the window [1.0, 6.0] contains 3 requests).",
+    "response": "To solve this problem, we need to determine the maximum number of requests that occur within any 5-second window using a sliding window approach. The timestamps are provided in a sorted list, which allows us to efficiently find the maximum number of requests using a two-pointer technique.\n\n### Approach\n1. **Sliding Window Technique**: We use two pointers, `left` and `right`, to represent the current window of timestamps. The `right`",
+    "time_taken": 328.8897361755371,
+    "tokens_per_sec": 6.234591608678064,
+    "metrics": {
+        "total_duration": 328866699800,
+        "load_duration": 4430600,
+        "prompt_eval_count": 168,
+        "eval_count": 2048,
+        "eval_duration": 328489840000
+    }
+}

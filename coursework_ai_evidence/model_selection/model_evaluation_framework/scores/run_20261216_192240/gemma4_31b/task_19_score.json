@@ -1,0 +1,8 @@
+{
+    "id": "19",
+    "score": 5,
+    "max_score": 5,
+    "justification": "The candidate response exactly matches the reference answer with the correct import statement for the json module in Python.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

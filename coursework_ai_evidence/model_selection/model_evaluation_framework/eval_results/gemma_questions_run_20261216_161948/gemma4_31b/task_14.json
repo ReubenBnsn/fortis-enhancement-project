@@ -1,0 +1,16 @@
+{
+    "id": 14,
+    "model": "gemma4:31b",
+    "category": "Cybersecurity analysis",
+    "prompt": "Analyze the following Python snippet for a potential vulnerability and suggest a fix.\n\n```python\nimport sqlite3\n\ndef get_user_details(username):\n    conn = sqlite3.connect('users.db')\n    cursor = conn.cursor()\n    query = f\"SELECT * FROM users WHERE username = '{username}'\"\n    cursor.execute(query)\n    return cursor.fetchone()\n```",
+    "response": "### Vulnerability: SQL Injection (SQLi)\n\n**Analysis:**\nThe code uses a Python f-string to interpolate the `username` variable directly into the SQL query. This allows an attacker to manipulate the query structure by providing a specially crafted input. For example, if a user provides `' OR '1'='1`, the resulting query becomes `SELECT * FROM users WHERE username = '' OR '1'='1'`, which bypasses authentication or leaks unauthorized data.\n\n**Impact:**\n*   **Data Exfiltration:** Unauthorized access to the entire `users` table.\n*   **Data Modification/Deletion:** Potential to execute `DROP TABLE` or `UPDATE` commands (depending on database permissions).\n*   **Authentication Bypass:** Ability to log in as any user without a password.\n\n### Suggested Fix: Parameterized Queries\n\nUse parameterized queries (prepared statements). The database driver handles the escaping and quoting of parameters, ensuring that input is treated as data, not executable code.\n\n**Corrected Code:**\n\n```python\nimport sqlite3\n\ndef get_user_details(username):\n    conn = sqlite3.connect('users.db')\n    cursor = conn.cursor()\n    # Use '?' as a placeholder and pass parameters as a tuple\n    query = \"SELECT * FROM users WHERE username = ?\"\n    cursor.execute(query, (username,))\n    return cursor.fetchone()\n```\n\n**Technical Changes:**\n1.  **Removed f-string:** Replaced the interpolated string with a static string containing a `?` placeholder.\n2.  **Parameter Binding:** Passed `(username,)` as the second argument to `cursor.execute()`. The `sqlite3` library now ensures the input is safely escaped.",
+    "time_taken": 53.25261664390564,
+    "tokens_per_sec": 13.516534935419559,
+    "metrics": {
+        "total_duration": 53246506600,
+        "load_duration": 4204200,
+        "prompt_eval_count": 127,
+        "eval_count": 709,
+        "eval_duration": 52454272000
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "id": "25",
+    "score": 12,
+    "max_score": 12,
+    "justification": "The candidate's implementation correctly fulfills all requirements: it defines a Stack class with push(), pop(), and peek() methods, raises an exception when popping or peeking from an empty stack, and does not use any built-in stack implementations. The solution is technically sound, with proper error handling and a custom exception class. The use of a linked list is a valid alternative to the reference answer's list-based approach, and all specified methods behave as required.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

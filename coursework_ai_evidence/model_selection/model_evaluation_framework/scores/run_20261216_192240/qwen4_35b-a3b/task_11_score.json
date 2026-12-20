@@ -1,0 +1,8 @@
+{
+    "id": "11",
+    "score": 14,
+    "max_score": 15,
+    "justification": "The response provides a detailed and technically sound architecture description, covering load interpretation, component selection, and failure handling strategies. It addresses concurrency, throughput, and latency considerations, and includes specific technologies and their roles. The candidate also highlights critical assumptions and trade-offs, which demonstrates deep technical reasoning. The only minor deduction is for not explicitly detailing some failure handling strategies (e.g., retries, fallback mechanisms) in as much depth as the reference answer, though the overall approach is comprehensive.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

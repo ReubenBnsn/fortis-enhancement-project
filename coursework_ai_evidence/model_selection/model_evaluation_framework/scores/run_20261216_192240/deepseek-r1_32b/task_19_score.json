@@ -1,0 +1,8 @@
+{
+    "id": "19",
+    "score": 5,
+    "max_score": 5,
+    "justification": "The candidate response correctly provides the exact import statement for the json module in Python, matching the reference answer. The additional explanation about using the json. prefix and avoiding namespace conflicts is accurate and does not detract from the correctness of the import statement.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

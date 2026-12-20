@@ -1,0 +1,16 @@
+{
+    "id": 17,
+    "model": "deepseek-r1:32b",
+    "category": "Cybersecurity analysis",
+    "prompt": "Design a secure API authentication system using OAuth 2.0. Describe the flow and security considerations.",
+    "response": "**Secure API Authentication System Using OAuth 2.0**\n\n**Components:**\n1. **Authorization Server:** Issues access tokens and authenticates users.\n2. **Resource Server:** Holds protected resources and validates access tokens.\n3. **Client:** Application requesting access to resources.\n4. **Resource Owner:** User granting access to their resources.\n\n**Flow (Authorization Code Grant):**\n1. **Client Initiation:** The client redirects the user to the Authorization Server's login page.\n2. **User Authentication and Consent:** The user logs in and grants permission.\n3. **Authorization Code Issuance:** The server redirects back to the client with an authorization code.\n4. **Access Token Request:** The client sends the authorization code and its credentials to the server.\n5. **Token Issuance:** The server verifies the code and issues an access token.\n6. **Resource Access:** The client uses the access token to access the Resource Server.\n\n**Security Considerations:**\n1. **Token Lifespan:** Use short-lived tokens with expiration times.\n2. **HTTPS:** Encrypt data in transit using HTTPS.\n3. **Client Validation:** Verify client identity using client IDs and secrets.\n4. **Secure Token Storage:** Store tokens securely, e.g., in HTTP-only cookies.\n5. **Token Revocation:** Allow users to revoke compromised tokens.\n6. **Refresh Tokens:** Implement for obtaining new access tokens without re-authentication.\n7. **PKCE:** Enhance security for public clients with Proof Key for Code Exchange.\n8. **Input Validation:** Validate redirect URIs and use state parameters to prevent CSRF attacks.\n9. **Token Introspection:** Verify token validity on the Resource Server.\n10. **Error Handling:** Gracefully handle token issues with clear error messages.\n11. **Logging and Monitoring:** Maintain logs for auditing and detect suspicious activities.\n12. **Compliance:** Follow OAuth 2.0 RFCs and best practices.\n13. **Testing:** Conduct thorough security and penetration testing.\n\nThis system ensures secure API access by leveraging OAuth 2.0's robust framework, with careful attention to security practices and user data protection.",
+    "time_taken": 229.05981349945068,
+    "tokens_per_sec": 6.417150902391587,
+    "metrics": {
+        "total_duration": 229032960100,
+        "load_duration": 3711000,
+        "prompt_eval_count": 49,
+        "eval_count": 1465,
+        "eval_duration": 228294460000
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "id": 11,
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response fully explains the GIL's blocking effect on CPU tasks (4pts), correctly identifies the impact on parallelization (3pts), and proposes multiprocessing as the solution (3pts). It also provides additional valid architectural details and alternatives.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

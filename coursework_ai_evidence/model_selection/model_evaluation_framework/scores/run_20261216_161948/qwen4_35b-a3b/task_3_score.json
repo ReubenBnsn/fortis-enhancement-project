@@ -1,0 +1,8 @@
+{
+    "id": "3",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate response correctly identifies the issue and provides a robust fix by wrapping the os.listdir call in a try-except block to catch OSError (which includes PermissionError and other filesystem errors). The solution maintains the recursive structure, preserves the function signature, and uses only permitted imports. The candidate also provides a well-reasoned explanation of the changes and design considerations.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

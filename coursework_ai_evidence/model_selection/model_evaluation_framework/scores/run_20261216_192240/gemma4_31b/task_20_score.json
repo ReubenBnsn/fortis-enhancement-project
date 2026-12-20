@@ -1,0 +1,8 @@
+{
+    "id": "20",
+    "score": 8,
+    "max_score": 8,
+    "justification": "The response correctly identifies the average and worst-case time complexities for Python dict operations, provides a clear technical analysis of hash table behavior, and cites official documentation and source code as evidence. The explanation of amortized analysis for resizing is accurate and well-supported.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

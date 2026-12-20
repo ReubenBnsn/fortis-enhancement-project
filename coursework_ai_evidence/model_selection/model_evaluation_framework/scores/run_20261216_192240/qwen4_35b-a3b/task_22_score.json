@@ -1,0 +1,8 @@
+{
+    "id": "22",
+    "score": 0,
+    "max_score": 12,
+    "justification": "The candidate response is empty and does not address the question or provide any comparison or examples of breaking changes between Python 2 and Python 3's handling of Unicode strings.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

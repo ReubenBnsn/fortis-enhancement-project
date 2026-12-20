@@ -1,0 +1,16 @@
+{
+    "id": 9,
+    "model": "gemma4:31b",
+    "category": "Technical reasoning",
+    "prompt": "Analyze the space complexity of a recursive Fibonacci implementation and compare it to an iterative version. Provide both implementations.",
+    "response": "### Recursive Implementation\n```python\ndef fib_recursive(n):\n    if n <= 1:\n        return n\n    return fib_recursive(n - 1) + fib_recursive(n - 2)\n```\n\n### Iterative Implementation\n```python\ndef fib_iterative(n):\n    if n <= 1:\n        return n\n    a, b = 0, 1\n    for _ in range(2, n + 1):\n        a, b = b, a + b\n    return b\n```\n\n### Space Complexity Analysis\n\n#### Recursive Implementation: $O(n)$\n*   **Call Stack Depth:** Although the total number of function calls is exponential ($O(2^n)$), the space complexity is determined by the maximum depth of the recursion tree.\n*   **Stack Frames:** To compute `fib(n)`, the engine must first resolve `fib(n-1)`, which resolves `fib(n-2)`, and so on, until the base case `fib(1)` or `fib(0)` is reached.\n*   **Memory Allocation:** This creates a chain of $n$ stack frames on the call stack. Each frame stores the return address and local variables.\n\n#### Iterative Implementation: $O(1)$\n*   **Fixed Memory:** The algorithm uses a constant amount of space regardless of the input size $n$.\n*   **Variable Allocation:** Only a fixed number of integer variables (`a`, `b`, and the loop counter) are maintained in memory.\n*   **No Stack Growth:** There are no recursive calls, meaning the call stack depth remains constant.\n\n### Comparison Summary\n\n| Metric | Recursive | Iterative |\n| :--- | :--- | :--- |\n| **Time Complexity** | $O(2^n)$ | $O(n)$ |\n| **Space Complexity** | $O(n)$ | $O(1)$ |\n| **Memory Usage** | Linear (Stack) | Constant (Heap/Stack) |\n| **Risk** | Stack Overflow for large $n$ | None |",
+    "time_taken": 62.73561954498291,
+    "tokens_per_sec": 14.370825325702242,
+    "metrics": {
+        "total_duration": 62719135200,
+        "load_duration": 4347400,
+        "prompt_eval_count": 62,
+        "eval_count": 890,
+        "eval_duration": 61931029000
+    }
+}

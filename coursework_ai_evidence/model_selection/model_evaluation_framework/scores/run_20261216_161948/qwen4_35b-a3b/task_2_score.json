@@ -1,0 +1,8 @@
+{
+    "id": "2",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate's solution correctly implements the rate limiting decorator using a closure with a mutable list to maintain state across calls. It properly raises a RuntimeError with the specified message when the rate limit is exceeded. The use of functools.wraps ensures the decorated function's metadata is preserved. The solution handles multiple decorated functions independently by creating a fresh last_called list for each decorator instance.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

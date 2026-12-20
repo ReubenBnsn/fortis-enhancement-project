@@ -1,0 +1,8 @@
+{
+    "id": "17",
+    "score": 14,
+    "max_score": 15,
+    "justification": "The response provides a comprehensive and technically accurate description of OAuth 2.0 implementation with security considerations. It covers key components (AS, RS, client types), grant selection, core flow (authorization code + PKCE), and token design. The response includes detailed security measures such as PKCE, token validation, scope management, and refresh token handling. However, it lacks explicit mention of refresh token rotation and sender-constrained tokens, which are part of the reference answer.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

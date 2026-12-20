@@ -1,0 +1,8 @@
+{
+    "id": "1",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate's solution correctly computes the SHA-256 checksum of a file, handles missing files by returning None, and uses only the permitted imports. The logic is sound, and the use of 4KB chunks is a valid alternative to the reference's 8KB chunks. The try-except block for FileNotFoundError is redundant since os.path.exists already checks for the file's existence, but it does not affect correctness.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

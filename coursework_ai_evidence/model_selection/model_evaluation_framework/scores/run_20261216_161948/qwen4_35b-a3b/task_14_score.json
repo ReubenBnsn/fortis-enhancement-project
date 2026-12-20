@@ -1,0 +1,8 @@
+{
+    "id": "14",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate response correctly identifies SQL Injection (5pts), explains the mechanism of the attack with a clear example (3pts), and provides the correct parameterized fix (2pts). The response also includes additional context and best practices, which are not required by the scoring criteria but demonstrate a deeper understanding of the topic.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

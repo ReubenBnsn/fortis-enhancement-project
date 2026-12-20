@@ -1,0 +1,16 @@
+{
+    "id": 24,
+    "model": "gemma4:31b",
+    "category": "Instruction-following",
+    "prompt": "Write a function that takes a list of numbers and returns the sum of only the positive numbers. Do not use any loops or list comprehensions.",
+    "response": "```python\ndef sum_positive(numbers):\n    return sum(filter(lambda x: x > 0, numbers))\n```",
+    "time_taken": 31.92976212501526,
+    "tokens_per_sec": 14.637164775442931,
+    "metrics": {
+        "total_duration": 31913542700,
+        "load_duration": 4128400,
+        "prompt_eval_count": 70,
+        "eval_count": 459,
+        "eval_duration": 31358532000
+    }
+}

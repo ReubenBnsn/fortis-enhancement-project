@@ -1,0 +1,16 @@
+{
+    "id": 7,
+    "model": "deepseek-r1:32b",
+    "category": "Python coding and debugging",
+    "prompt": "You have a shared resource (a counter) accessed by multiple threads. The current implementation has a race condition. Fix it using a threading lock.\n\n```python\nimport threading\n\nclass SecureCounter:\n    def __init__(self):\n        self.value = 0\n\n def increment(self):\n        temp = self.value\n        # Simulate some processing\n        self.value = temp + 1\n```\n\nRequirements:\n- Ensure that `increment` is thread-safe.\n- Use `threading.Lock`.\n- Function signature: `def increment(self):`\n- Permitted imports: `threading`.",
+    "response": "Here's the thread-safe implementation using a lock:\n\n```python\nimport threading\n\nclass SecureCounter:\n    def __init__(self):\n        self.value = 0\n        self.lock = threading.Lock()\n\n    def increment(self):\n        with self.lock:\n            temp = self.value\n            self.value = temp + 1\n```\n\nThe changes:\n1. Added a `threading.Lock` instance in `__init__`\n2. Wrapped the critical section with `with self.lock` to ensure thread-safe access\n3. Used the context manager (`with`) to automatically handle lock acquisition and release\n\nThis implementation prevents race conditions by ensuring only one thread can execute the increment operation at a time.",
+    "time_taken": 58.26111960411072,
+    "tokens_per_sec": 6.572072861873811,
+    "metrics": {
+        "total_duration": 58255787200,
+        "load_duration": 35847000,
+        "prompt_eval_count": 148,
+        "eval_count": 380,
+        "eval_duration": 57820418000
+    }
+}

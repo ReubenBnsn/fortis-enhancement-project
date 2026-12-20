@@ -1,0 +1,8 @@
+{
+    "id": "11",
+    "score": 14,
+    "max_score": 15,
+    "justification": "The response provides a comprehensive architecture description with detailed components and failure handling strategies. It covers load balancing, microservices, database sharding, caching, circuit breakers, and auto-scaling, aligning well with the reference answer. The explanation is clear and technically sound, addressing scalability, redundancy, monitoring, and robustness. The only minor deduction is for not explicitly mentioning the use of microservices architecture, which is implied but not explicitly stated.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

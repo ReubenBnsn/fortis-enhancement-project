@@ -1,0 +1,8 @@
+{
+    "id": "12",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate proposed a valid resolution by updating `cryptography` to a version that satisfies `pyOpenSSL`'s requirement. The reasoning correctly highlights the hard dependency of `pyOpenSSL` on `cryptography` and the broader compatibility of `requests`. The step-by-step solution is clear and aligns with the reference answer.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

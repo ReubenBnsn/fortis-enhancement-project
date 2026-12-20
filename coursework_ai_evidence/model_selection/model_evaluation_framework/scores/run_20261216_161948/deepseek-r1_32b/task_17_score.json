@@ -1,0 +1,8 @@
+{
+    "id": "17",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response correctly identifies the public access risk (5pts), explicitly mentions the `Principal: \"*\"` field (3pts), and explains the potential data leak (2pts).",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

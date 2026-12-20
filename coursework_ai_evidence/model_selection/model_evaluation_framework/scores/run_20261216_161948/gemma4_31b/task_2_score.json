@@ -1,0 +1,8 @@
+{
+    "id": 2,
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate's solution correctly implements the rate_limit decorator with proper state management using nonlocal, accurate time calculation with time.time(), and raises the correct RuntimeError when the rate limit is exceeded. It also handles multiple functions independently via closure.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

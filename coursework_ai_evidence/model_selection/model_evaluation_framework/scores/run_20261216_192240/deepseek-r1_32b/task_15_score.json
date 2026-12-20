@@ -1,0 +1,8 @@
+{
+    "id": 15,
+    "score": 10,
+    "max_score": 12,
+    "justification": "The response provides a comprehensive explanation with specific implementation details for securing a Python web application against CSRF attacks using Flask-WTF. It covers installation, initialization, secret key configuration, form integration, AJAX handling, testing, and HTTPS/Secure cookies. However, it lacks detailed explanation of how CSRF tokens are validated server-side and does not explicitly mention the SameSite cookie attribute in the implementation details, which are part of the reference answer.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

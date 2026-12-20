@@ -1,0 +1,16 @@
+{
+    "id": 16,
+    "model": "gemma4:31b",
+    "category": "Cybersecurity analysis",
+    "prompt": "Identify security issues in the following password storage implementation:\n```python\ndef store_password(user_id, password):\n    with open(f'passwords/{user_id}.txt', 'w') as f:\n        f.write(password)\n```",
+    "response": "### 1. Plaintext Storage\nThe implementation stores passwords in plaintext. If the storage medium is compromised, all user credentials are immediately exposed. \n**Remediation:** Use a cryptographically strong, salted hashing algorithm such as **Argon2id**, **bcrypt**, or **scrypt**.\n\n### 2. Path Traversal (Injection)\nThe `user_id` is interpolated directly into the file path. An attacker providing a `user_id` like `../../etc/passwd` or `../../home/user/.ssh/authorized_keys` could overwrite critical system files.\n**Remediation:** Sanitize the `user_id` input, validate it against a strict alphanumeric regex, or use a database instead of the filesystem.\n\n### 3. Insecure File Permissions\nThe `open()` function creates files with default system permissions (typically governed by the process `umask`). On many systems, this may allow other local users to read the password files.\n**Remediation:** Set restrictive permissions (e.g., `chmod 600`) immediately upon creation or use `os.open` with a specific mode.\n\n### 4. Lack of Salt\nBecause there is no salting, the implementation is vulnerable to rainbow table attacks (if hashing were added without salts) and allows an attacker to identify users with identical passwords.\n**Remediation:** Use a unique, random salt per user, integrated into the hashing process.\n\n### 5. Denial of Service (DoS)\nThe function does not validate the size of `user_id` or `password`. An attacker could provide extremely large strings to exhaust disk space or inode limits.\n**Remediation:** Implement strict input length validation.",
+    "time_taken": 66.7942099571228,
+    "tokens_per_sec": 12.127617340685783,
+    "metrics": {
+        "total_duration": 66773886100,
+        "load_duration": 4737800,
+        "prompt_eval_count": 98,
+        "eval_count": 800,
+        "eval_duration": 65965142000
+    }
+}

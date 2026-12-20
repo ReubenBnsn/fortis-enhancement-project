@@ -1,0 +1,8 @@
+{
+    "id": "14",
+    "score": 10,
+    "max_score": 10,
+    "justification": "Correctly identifies SQL Injection (5pts), explains the mechanism of the attack (3pts), provides the correct parameterized fix (2pts).",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

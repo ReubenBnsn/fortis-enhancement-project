@@ -1,0 +1,8 @@
+{
+    "id": 14,
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate correctly identified SQL Injection (5pts), explained the attack mechanism with a concrete example (3pts), and provided the correct parameterized fix (2pts).",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

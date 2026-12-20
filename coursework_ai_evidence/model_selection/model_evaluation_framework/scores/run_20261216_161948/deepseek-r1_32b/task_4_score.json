@@ -1,0 +1,8 @@
+{
+    "id": "4",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate's implementation matches the reference answer exactly. Both files adhere to the requirements: correct inter-file dependency (api_client.py imports ConfigLoader), correct handling of missing config (returns None and 'Authentication Error' as specified), and adherence to requested string formats. Type hinting is used correctly throughout.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

@@ -1,0 +1,16 @@
+{
+    "id": 5,
+    "model": "deepseek-r1:32b",
+    "category": "Python coding and debugging",
+    "prompt": "Given two Python files `config.py` and `main.py`, debug the import error when `main.py` tries to import from `config.py`. The files are in the same directory. Provide the corrected file contents.",
+    "response": "To resolve the import error, ensure the following:\n\n1. Verify the files are in the same directory\n2. Use correct import syntax\n3. Check for typos in module and function names\n\nHere are the corrected files:\n\n`config.py`:\n```python\n# config.py\ndef settings():\n    return {\n        'host': 'localhost',\n        'port': 8000\n    }\n```\n\n`main.py`:\n```python\n# main.py\nfrom config import settings\n\ndef main():\n    print(settings())\n\nif __name__ == \"__main__\":\n    main()\n```\n\nIf the files are in the same directory, this should resolve the import error. If issues persist, ensure the directory is in your Python path:\n\n```python\nimport sys\nsys.path.append('.')\nfrom config import settings\n```",
+    "time_taken": 70.93748068809509,
+    "tokens_per_sec": 6.607038475252047,
+    "metrics": {
+        "total_duration": 70931469700,
+        "load_duration": 3630500,
+        "prompt_eval_count": 73,
+        "eval_count": 466,
+        "eval_duration": 70530844000
+    }
+}

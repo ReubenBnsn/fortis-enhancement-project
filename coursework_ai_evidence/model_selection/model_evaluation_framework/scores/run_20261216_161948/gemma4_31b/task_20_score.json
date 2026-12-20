@@ -1,0 +1,8 @@
+{
+    "id": "20",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response correctly attributes RFC 7519 to the JWT structure and claims (5pts) and RFC 7515 to the signing mechanism/JWS (5pts). It also provides a detailed and accurate comparison table and summary.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

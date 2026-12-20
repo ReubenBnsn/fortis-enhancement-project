@@ -1,0 +1,16 @@
+{
+    "id": 5,
+    "model": "gemma4:31b",
+    "category": "Python coding and debugging",
+    "prompt": "Implement a data pipeline across two files: `query_builder.py` and `db_executor.py`.\n\nFile 1: `query_builder.py`\nImplement a class `QueryBuilder` with a method `build_select(table: str, columns: list[str]) -> str`. It should return a string in the format 'SELECT col1, col2 FROM table'.\n\nFile 2: `db_executor.py`\nImplement a class `DBExecutor` with a method `execute(query: str) -> list[dict]`. For this simulation, if the query is 'SELECT * FROM users', it should return `[{'id': 1, 'name': 'Admin'}]`. For any other query, it should return an empty list `[]`.\n\nRequirements:\n- Use type hinting.\n- Permitted imports: None.",
+    "response": "**query_builder.py**\n```python\nclass QueryBuilder:\n    def build_select(self, table: str, columns: list[str]) -> str:\n        cols_str = \", \".join(columns)\n        return f\"SELECT {cols_str} FROM {table}\"\n```\n\n**db_executor.py**\n```python\nclass DBExecutor:\n    def execute(self, query: str) -> list[dict]:\n        if query == \"SELECT * FROM users\":\n            return [{\"id\": 1, \"name\": \"Admin\"}]\n        return []\n```",
+    "time_taken": 22.556963682174683,
+    "tokens_per_sec": 15.337490624843362,
+    "metrics": {
+        "total_duration": 22542100600,
+        "load_duration": 5088600,
+        "prompt_eval_count": 223,
+        "eval_count": 332,
+        "eval_duration": 21646305000
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "id": "6",
+    "score": 11,
+    "max_score": 12,
+    "justification": "The candidate's implementation correctly handles the retry logic, exception propagation, and metadata preservation without imports. It also adds input validation for max_attempts, which is not required but does not detract from correctness. The only deduction is for the unnecessary input validation, which is not part of the specified requirements.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

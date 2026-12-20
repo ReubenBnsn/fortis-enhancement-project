@@ -1,0 +1,16 @@
+{
+    "id": 22,
+    "model": "gemma4:31b",
+    "category": "Factual reliability",
+    "prompt": "Compare Python 2 and Python 3's handling of Unicode strings. Provide specific examples of breaking changes.",
+    "response": "### Architectural Difference\nThe fundamental difference lies in the definition of the `str` type and the approach to encoding/decoding.\n\n*   **Python 2:** Treats `str` as a sequence of 8-bit bytes. A separate `unicode` type exists for Unicode characters. It attempts implicit coercion between `str` and `unicode` using the default ASCII encoding.\n*   **Python 3:** Treats `str` as a sequence of Unicode code points. Binary data is handled by a distinct `bytes` type. Implicit coercion is prohibited; all conversions must be explicit.\n\n### Type Mapping\n\n| Feature | Python 2 | Python 3 |\n| :--- | :--- | :--- |\n| **Text Type** | `unicode` | `str` |\n| **Binary Type** | `str` | `bytes` |\n| **Default Encoding** | ASCII | UTF-8 |\n| **Implicit Coercion** | Yes (Automatic) | No (Explicit) |\n\n---\n\n### Breaking Changes and Examples\n\n#### 1. String Literal Definitions\nIn Python 2, strings are bytes by default. In Python 3, strings are Unicode by default.\n\n**Python 2:**\n```python\ns = \"hello\"       # Type: str (bytes)\nu = u\"hello\"      # Type: unicode\n```\n\n**Python 3:**\n```python\ns = \"hello\"       # Type: str (unicode)\nb = b\"hello\"      # Type: bytes\n```\n\n#### 2. Implicit vs. Explicit Coercion\nPython 2 attempts to automatically decode bytes to Unicode when performing operations between the two types. Python 3 raises a `TypeError`.\n\n**Python 2 (Implicit):**\n```python\n# Works: 'a' (str) is implicitly converted to unicode\nresult = u\"Hello \" + \"World\" \n```\n\n**Python 3 (Explicit):**\n```python\n# Raises TypeError: can only concatenate str (not \"bytes\") to str\nresult = \"Hello \" + b\"World\" \n\n# Correct approach:\nresult = \"Hello \" + b\"World\".decode('utf-8')\n```\n\n#### 3. The `UnicodeDecodeError` (The \"Python 2 Trap\")\nPython 2's implicit coercion often leads to runtime crashes when non-ASCII bytes are encountered, as it defaults to ASCII for the conversion.\n\n**Python 2:**\n```python\n# This may fail with UnicodeDecodeError if the byte sequence \n# is not valid ASCII during implicit conversion to unicode.\ndata = \"\\x80\".decode('utf-8') # Explicit\n# OR\nval = u\"prefix\" + \"\\x80\"      # Implicitly calls .decode('ascii') -> Crash\n```\n\n**Python 3:**\nThis scenario is impossible because the types cannot be mixed. The developer is forced to handle the decoding at the I/O boundary.\n\n#### 4. Division of I/O\nPython 3 enforces a strict \"Unicode Sandwich\" pattern:\n1.  **Bytes on the outside:** Decode bytes to `str` immediately upon input.\n2.  **Unicode on the inside:** Perform all business logic using `str`.\n3.  **Bytes on the outside:** Encode `str` to bytes immediately before output.\n\nIn Python 2, the boundary between bytes and Unicode was blurred, leading to inconsistent state across large codebases.",
+    "time_taken": 107.46542811393738,
+    "tokens_per_sec": 11.849910402499583,
+    "metrics": {
+        "total_duration": 107458926600,
+        "load_duration": 4110300,
+        "prompt_eval_count": 63,
+        "eval_count": 1265,
+        "eval_duration": 106751862000
+    }
+}

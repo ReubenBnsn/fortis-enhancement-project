@@ -1,0 +1,16 @@
+{
+    "id": 12,
+    "model": "gemma4:31b",
+    "category": "Technical reasoning",
+    "prompt": "Explain the difference between weak typing and dynamic typing in Python with examples.",
+    "response": "### Dynamic Typing\nDynamic typing refers to **when** type checking occurs. In dynamically typed languages, type association happens at **runtime** rather than at compile time. Variables are merely labels pointing to objects; they do not have a fixed type.\n\n**Python Example:**\n```python\n# The variable 'data' can hold any type and change over time\ndata = 10          # 'data' points to an integer object\nprint(type(data))  # <class 'int'>\n\ndata = \"Hello\"     # 'data' now points to a string object\nprint(type(data))  # <class 'str'>\n```\n\n---\n\n### Strong vs. Weak Typing\nTyping strength refers to **how** the language handles operations between different types.\n\n*   **Strong Typing:** The language enforces strict type rules. It will not implicitly convert types (coercion) if the operation is not logically defined for those types.\n*   **Weak Typing:** The language allows implicit type conversion to make an operation succeed, even if the types are mismatched.\n\n**Python is Strongly Typed.** It will raise a `TypeError` if you attempt an operation on incompatible types without explicit casting.\n\n**Python (Strong Typing) Example:**\n```python\n# This will raise a TypeError\n# Python refuses to implicitly convert the integer to a string\nresult = \"Age: \" + 25  \n# TypeError: can only concatenate str (not \"int\") to str\n```\n\n**JavaScript (Weak Typing) Comparison:**\nIn contrast, JavaScript is weakly typed and will perform implicit coercion.\n```javascript\n// JavaScript allows this; it coerces the number 25 into a string\nlet result = \"Age: \" + 25; \nconsole.log(result); // \"Age: 25\"\n```\n\n### Summary Table\n\n| Feature | Python Classification | Definition | Key Characteristic |\n| :--- | :--- | :--- | :--- |\n| **Typing Timing** | **Dynamic** | Type is checked at runtime. | Variables can change types. |\n| **Typing Strength** | **Strong** | Strict enforcement of types. | No implicit coercion; requires explicit casting. |",
+    "time_taken": 64.77317500114441,
+    "tokens_per_sec": 12.269598624542045,
+    "metrics": {
+        "total_duration": 64754348600,
+        "load_duration": 4867200,
+        "prompt_eval_count": 55,
+        "eval_count": 785,
+        "eval_duration": 63979273000
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "id": "11",
+    "score": 14,
+    "max_score": 15,
+    "justification": "The response provides a comprehensive architecture description with detailed components and failure handling strategies. It covers traffic management, application layer, data and caching, asynchronous processing, and fault tolerance patterns. The response is well-structured and addresses the requirements for handling 1 million concurrent requests with 99.99% availability. However, it lacks a specific mention of how the system ensures 99.99% availability in terms of concrete metrics or calculations, which would have earned the full score.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

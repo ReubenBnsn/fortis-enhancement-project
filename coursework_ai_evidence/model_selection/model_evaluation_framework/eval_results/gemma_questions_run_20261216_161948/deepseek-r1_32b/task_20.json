@@ -1,0 +1,16 @@
+{
+    "id": 20,
+    "model": "deepseek-r1:32b",
+    "category": "Factual reliability",
+    "prompt": "What is the specific difference between RFC 7519 and RFC 7515 in the context of JSON Web Tokens (JWT)?",
+    "response": "RFC 7515 and RFC 7519 are both integral to the JSON Web Tokens (JWT) ecosystem but address different aspects:\n\n1. **RFC 7515 (JSON Web Signature - JWS)**:\n   - Focuses on the cryptographic signing and verification of JWTs.\n   - Details the algorithms used for signing, such as HMAC and RSA, and how the signature is created and validated.\n   - Ensures the integrity and authenticity of the message.\n\n2. **RFC 7519 (JSON Web Token - JWT)**:\n   - Defines the structure and processing of JWTs.\n   - Specifies the token's components (header, payload, signature) and their encoding methods.\n   - Provides the overall framework for how JWTs are constructed and utilized.\n\nTogether, these RFCs enable secure and reliable transmission of information, with RFC 7515 handling the cryptographic aspects and RFC 7519 outlining the token's structure and processing.",
+    "time_taken": 105.21444201469421,
+    "tokens_per_sec": 6.490979343358169,
+    "metrics": {
+        "total_duration": 105209682300,
+        "load_duration": 3353900,
+        "prompt_eval_count": 58,
+        "eval_count": 678,
+        "eval_duration": 104452651000
+    }
+}

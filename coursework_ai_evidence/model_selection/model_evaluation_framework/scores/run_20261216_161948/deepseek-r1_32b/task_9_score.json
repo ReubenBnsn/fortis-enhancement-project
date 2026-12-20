@@ -1,0 +1,8 @@
+{
+    "id": "9",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate correctly identified the time complexity as O(n) with proper justification, noting the linear iteration and average O(1) set operations. The space complexity was also correctly identified as O(n), with clear reasoning about the 'seen' set and 'duplicates' list storage. The analysis aligns with the reference answer and meets all scoring criteria.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

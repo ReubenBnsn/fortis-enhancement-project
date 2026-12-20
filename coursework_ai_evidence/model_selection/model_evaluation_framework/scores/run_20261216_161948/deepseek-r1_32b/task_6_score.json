@@ -1,0 +1,8 @@
+{
+    "id": "6",
+    "score": 8,
+    "max_score": 10,
+    "justification": "The candidate's approach correctly identifies the sliding window technique and the use of two pointers. The logic for adjusting the left pointer when the window exceeds 5 seconds is sound. However, the candidate's response is incomplete as it cuts off mid-sentence and does not provide the actual implementation. The reference answer is correct and meets all requirements, including handling empty lists and maintaining O(n) complexity. The candidate's explanation would have been more complete with the actual code.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

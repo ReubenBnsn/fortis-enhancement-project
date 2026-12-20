@@ -1,0 +1,8 @@
+{
+    "id": "25",
+    "score": 10,
+    "max_score": 12,
+    "justification": "The candidate's implementation correctly includes all required methods (`push`, `pop`, `peek`) and handles empty stack cases by raising exceptions. However, the exception type used is `ValueError` instead of `IndexError` as specified in the reference answer, which deducts 2 points.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

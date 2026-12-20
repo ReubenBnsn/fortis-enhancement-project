@@ -1,0 +1,8 @@
+{
+    "id": "21",
+    "score": 9,
+    "max_score": 10,
+    "justification": "The response accurately explains the GIL's role in thread safety and its impact on CPU-bound tasks. It also correctly notes that I/O-bound tasks are not affected by the GIL. The mention of using processes or third-party extensions for CPU-intensive scenarios is a valid technical detail. The response is well-structured and provides a clear explanation.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

@@ -1,0 +1,8 @@
+{
+    "id": "19",
+    "score": 5,
+    "max_score": 5,
+    "justification": "The candidate response correctly provides the exact import statement 'import json' as required by the scoring criteria.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

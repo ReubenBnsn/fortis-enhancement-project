@@ -1,0 +1,8 @@
+{
+    "id": "16",
+    "score": 7,
+    "max_score": 8,
+    "justification": "The candidate response identifies four of the five security issues (plaintext storage, path traversal, insecure file permissions, lack of salt) and provides clear explanations and remediations for each. However, it does not mention the lack of access control, which is a key issue in the reference answer. The response is otherwise technically accurate and well-argued.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

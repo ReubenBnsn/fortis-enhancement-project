@@ -1,0 +1,16 @@
+{
+    "id": 24,
+    "model": "deepseek-r1:32b",
+    "category": "Instruction-following",
+    "prompt": "Refactor the following Python function to be more concise. \n\n```python\ndef check_access(user_role, required_role):\n    if user_role == 'admin':\n        return True\n    if user_role == required_role:\n        return True\n    else:\n        return False\n```\n\nConstraints:\n1. The refactored function must be exactly one line of code (excluding the def line).\n2. You cannot use the `if` keyword.\n3. You must use a boolean expression.\n4. The function name and parameters must remain the same.",
+    "response": "```python\ndef check_access(user_role, required_role):\n    return user_role == 'admin' or user_role == required_role\n```",
+    "time_taken": 71.73229718208313,
+    "tokens_per_sec": 6.539674771470925,
+    "metrics": {
+        "total_duration": 71727952500,
+        "load_duration": 3371300,
+        "prompt_eval_count": 140,
+        "eval_count": 467,
+        "eval_duration": 71410279000
+    }
+}

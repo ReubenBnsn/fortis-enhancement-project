@@ -1,0 +1,8 @@
+{
+    "id": "1",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate's solution correctly implements the function `parse_security_logs` as specified. It initializes an empty dictionary to count log levels, iterates over each log string, splits the string by ' | ', checks for valid format (exactly three parts), extracts the log level, and updates the count. The solution handles edge cases such as empty lists and malformed log strings by skipping invalid entries. The function signature matches the requirement, and no imports are used. The logic is correct and adheres to the problem constraints.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

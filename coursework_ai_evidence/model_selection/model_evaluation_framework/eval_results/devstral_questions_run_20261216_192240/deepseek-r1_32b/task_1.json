@@ -1,0 +1,16 @@
+{
+    "id": 1,
+    "model": "deepseek-r1:32b",
+    "category": "Python coding and debugging",
+    "prompt": "Write a Python function `calculate_checksum(file_path)` that computes the SHA-256 checksum of a file. The function should handle file not found errors gracefully and return the checksum as a hexadecimal string. Permitted imports: `hashlib`, `os.path`.",
+    "response": "```python\nimport hashlib\nimport os.path\n\ndef calculate_checksum(file_path):\n    try:\n        with open(file_path, 'rb') as f:\n            sha = hashlib.sha256()\n            while chunk := f.read(8192):\n                sha.update(chunk)\n            return sha.hexdigest()\n    except FileNotFoundError:\n        return None\n```\n\nThe function:\n1. Opens the file in binary read mode\n2. Creates a SHA-256 hash object\n3. Reads the file in 8KB chunks to handle large files efficiently\n4. Updates the hash with each chunk\n5. Returns the hexadecimal digest\n6. Returns None if the file is not found\n\nThe solution efficiently handles large files and gracefully manages file not found errors.",
+    "time_taken": 123.8161108493805,
+    "tokens_per_sec": 6.425416841854214,
+    "metrics": {
+        "total_duration": 123801581500,
+        "load_duration": 13749378700,
+        "prompt_eval_count": 82,
+        "eval_count": 705,
+        "eval_duration": 109720508000
+    }
+}

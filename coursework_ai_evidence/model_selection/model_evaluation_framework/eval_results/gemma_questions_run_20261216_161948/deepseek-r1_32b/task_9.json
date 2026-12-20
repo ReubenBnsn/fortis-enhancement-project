@@ -1,0 +1,16 @@
+{
+    "id": 9,
+    "model": "deepseek-r1:32b",
+    "category": "Technical reasoning",
+    "prompt": "Analyze the time and space complexity of the following algorithm used for detecting duplicate packets in a stream. \n\n```python\ndef detect_duplicates(packet_hashes):\n    seen = set()\n    duplicates = []\n    for h in packet_hashes:\n        if h in seen:\n            duplicates.append(h)\n        else:\n            seen.add(h)\n    return duplicates\n```\n\nProvide the Big O notation for both time and space complexity and justify your answer.",
+    "response": "The algorithm efficiently detects duplicate packet hashes using a set for tracking seen hashes and a list for storing duplicates. Here's the analysis:\n\n**Time Complexity:**  \n- **O(n)**, where n is the number of packet hashes.  \n  - Each hash is processed once in the loop.  \n  - Set operations (`in`, `add`) and list append are average O(1).\n\n**Space Complexity:**  \n- **O(n)**, where n is the number of packet hashes.  \n  - The `seen` set stores each unique hash, up to n elements.  \n  - The `duplicates` list stores each duplicate hash, up to n-1 elements.\n\n**Summary:**  \nThe algorithm runs in linear time and space, making it efficient for large input sizes.",
+    "time_taken": 98.6167311668396,
+    "tokens_per_sec": 6.561689535968913,
+    "metrics": {
+        "total_duration": 98601914800,
+        "load_duration": 4418000,
+        "prompt_eval_count": 116,
+        "eval_count": 645,
+        "eval_duration": 98297854000
+    }
+}

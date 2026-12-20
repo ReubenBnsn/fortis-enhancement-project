@@ -1,0 +1,16 @@
+{
+    "id": 4,
+    "model": "gemma4:31b",
+    "category": "Python coding and debugging",
+    "prompt": "You are implementing a modular API client. You must create two files: `config_loader.py` and `api_client.py`.\n\nFile 1: `config_loader.py`\nImplement a class `ConfigLoader` with a method `get_config(key: str)` that returns a value from a hardcoded dictionary `{'api_key': 'SECRET_123', 'timeout': '30'}`. If the key is missing, return None.\n\nFile 2: `api_client.py`\nImplement a class `FortisClient` that takes an instance of `ConfigLoader` in its constructor. It should have a method `fetch_data(endpoint: str)` that returns a string: 'Fetching [endpoint] with key [api_key]'. The `api_key` must be retrieved from the `ConfigLoader` instance. If the key is None, it should return 'Authentication Error'.\n\nRequirements:\n- Use type hinting.\n- Permitted imports: None.",
+    "response": "**config_loader.py**\n```python\nclass ConfigLoader:\n    def __init__(self) -> None:\n        self._config = {\n            'api_key': 'SECRET_123',\n            'timeout': '30'\n        }\n\n    def get_config(self, key: str) -> str:\n        return self._config.get(key)\n```\n\n**api_client.py**\n```python\nfrom config_loader import ConfigLoader\n\nclass FortisClient:\n    def __init__(self, config_loader: ConfigLoader) -> None:\n        self.config_loader = config_loader\n\n    def fetch_data(self, endpoint: str) -> str:\n        api_key = self.config_loader.get_config('api_key')\n        if api_key is None:\n            return 'Authentication Error'\n        return f'Fetching {endpoint} with key {api_key}'\n```",
+    "time_taken": 52.40980648994446,
+    "tokens_per_sec": 13.961314825438771,
+    "metrics": {
+        "total_duration": 52404645100,
+        "load_duration": 3756800,
+        "prompt_eval_count": 255,
+        "eval_count": 720,
+        "eval_duration": 51571074000
+    }
+}

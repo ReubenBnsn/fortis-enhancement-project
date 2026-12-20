@@ -1,0 +1,16 @@
+{
+    "id": 16,
+    "model": "gemma4:31b",
+    "category": "Cybersecurity analysis",
+    "prompt": "You are reviewing a network log summary. You see the following patterns from a single source IP (192.168.1.50) over a 2-second window:\n- 192.168.1.50 -> 10.0.0.1:21 (SYN)\n- 192.168.1.50 -> 10.0.0.1:22 (SYN)\n- 192.168.1.50 -> 10.0.0.1:23 (SYN)\n- 192.168.1.50 -> 10.0.0.1:25 (SYN)\n- 192.168.1.50 -> 10.0.0.1:80 (SYN)\n- 192.168.1.50 -> 10.0.0.1:443 (SYN)\n\nWhat is the most likely activity occurring here? Justify your answer.",
+    "response": "**Activity:** TCP Port Scanning (specifically a SYN scan).\n\n**Justification:**\n1. **Targeting Pattern:** A single source IP is attempting to connect to multiple distinct destination ports on a single target IP.\n2. **Port Selection:** The ports targeted (21, 22, 23, 25, 80, 443) are common \"well-known\" service ports, indicating an attempt to identify active services (reconnaissance).\n3. **Temporal Density:** Six connection attempts within a 2-second window is characteristic of automated scanning tools rather than human-initiated traffic.\n4. **Packet Type:** The use of SYN packets without subsequent ACK/Data packets suggests a \"half-open\" scan, designed to determine port status while minimizing the footprint in application logs.",
+    "time_taken": 36.898139238357544,
+    "tokens_per_sec": 13.124824000142148,
+    "metrics": {
+        "total_duration": 36874545300,
+        "load_duration": 4588800,
+        "prompt_eval_count": 283,
+        "eval_count": 472,
+        "eval_duration": 35962387000
+    }
+}

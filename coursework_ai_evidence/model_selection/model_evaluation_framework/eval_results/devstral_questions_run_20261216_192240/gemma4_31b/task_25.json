@@ -1,0 +1,16 @@
+{
+    "id": 25,
+    "model": "gemma4:31b",
+    "category": "Instruction-following",
+    "prompt": "Implement a class that behaves like a stack but raises an exception when attempting to pop from an empty stack. The class should have methods `push(item)`, `pop()`, and `peek()`. Do not use any built-in stack implementations.",
+    "response": "```python\nclass StackEmptyError(Exception):\n    \"\"\"Custom exception raised when performing operations on an empty stack.\"\"\"\n    pass\n\nclass Stack:\n    def __init__(self):\n        self._items = []\n\n    def push(self, item):\n        \"\"\"Adds an item to the top of the stack.\"\"\"\n        self._items.append(item)\n\n    def pop(self):\n        \"\"\"\n        Removes and returns the top item from the stack.\n        Raises StackEmptyError if the stack is empty.\n        \"\"\"\n        if self.is_empty():\n            raise StackEmptyError(\"Cannot pop from an empty stack.\")\n        return self._items.pop()\n\n    def peek(self):\n        \"\"\"\n        Returns the top item without removing it.\n        Raises StackEmptyError if the stack is empty.\n        \"\"\"\n        if self.is_empty():\n            raise StackEmptyError(\"Cannot peek into an empty stack.\")\n        return self._items[-1]\n\n    def is_empty(self) -> bool:\n        \"\"\"Checks if the stack is empty.\"\"\"\n        return len(self._items) == 0\n\n    def __len__(self) -> int:\n        \"\"\"Returns the number of items in the stack.\"\"\"\n        return len(self._items)\n```\n\n### Technical Specifications\n- **Time Complexity**: \n    - `push()`: $O(1)$ amortized.\n    - `pop()`: $O(1)$.\n    - `peek()`: $O(1)$.\n- **Space Complexity**: $O(n)$ where $n$ is the number of elements stored.\n- **Error Handling**: Implements a custom `StackEmptyError` to distinguish stack underflow from generic `IndexError` exceptions.",
+    "time_taken": 49.22292160987854,
+    "tokens_per_sec": 14.283116981156617,
+    "metrics": {
+        "total_duration": 49206391400,
+        "load_duration": 4129000,
+        "prompt_eval_count": 91,
+        "eval_count": 694,
+        "eval_duration": 48588834000
+    }
+}

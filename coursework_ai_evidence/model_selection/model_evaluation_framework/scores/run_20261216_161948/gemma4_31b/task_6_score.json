@@ -1,0 +1,8 @@
+{
+    "id": "6",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate's implementation correctly uses a sliding window approach to find the maximum number of requests in any 5-second window. It handles the empty list case, maintains O(n) complexity, and matches the reference answer's logic and structure. The window is correctly inclusive, and the loop bounds and increment logic are accurate.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

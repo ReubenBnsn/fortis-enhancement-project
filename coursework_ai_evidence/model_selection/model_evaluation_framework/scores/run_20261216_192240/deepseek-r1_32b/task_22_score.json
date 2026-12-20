@@ -1,0 +1,8 @@
+{
+    "id": "22",
+    "score": 12,
+    "max_score": 12,
+    "justification": "The response provides a comprehensive comparison of Python 2 and Python 3's handling of Unicode strings, including specific breaking change examples such as the print statement, file handling, and string concatenation. It accurately describes the differences in default string types, print statements, file handling, string type changes, and encoding/decoding. The examples are clear and relevant, demonstrating the breaking changes effectively.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

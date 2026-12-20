@@ -1,0 +1,8 @@
+{
+    "id": "1",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate's implementation correctly computes the SHA-256 checksum of a file, handles missing files by returning None, and uses only the permitted imports (hashlib, os.path). It also includes additional error handling for permission issues and directory errors, which is technically correct and improves robustness. The use of chunked reads is appropriate for handling large files efficiently. The function signature matches the required signature, and the logic is sound.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

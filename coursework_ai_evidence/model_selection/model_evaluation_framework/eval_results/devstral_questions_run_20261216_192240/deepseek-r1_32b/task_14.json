@@ -1,0 +1,16 @@
+{
+    "id": 14,
+    "model": "deepseek-r1:32b",
+    "category": "Cybersecurity analysis",
+    "prompt": "Analyze the following vulnerable code and suggest fixes:\n```python\ndef process_user_input(user_input):\n    query = \"SELECT * FROM users WHERE username = '\" + user_input + \"'\"\n    cursor.execute(query)\n    return cursor.fetchall()\n```",
+    "response": "The code is vulnerable to SQL injection due to direct user input concatenation into the query. Here's the fix:\n\n**Step-by-step explanation:**\n\n1. **Use Parameterized Queries:** Replace string concatenation with parameter placeholders to safely include user input.\n2. **Execute with Parameters:** Pass user input as a separate parameter to `execute()` to prevent SQL injection.\n\n**Fixed code:**\n\n```python\ndef process_user_input(user_input):\n    query = \"SELECT * FROM users WHERE username = %s\"\n    cursor.execute(query, (user_input,))\n    return cursor.fetchall()\n```\n\n**Additional Recommendations:**\n\n- **Input Validation:** Validate and sanitize `user_input` to ensure it meets expected criteria.\n- **Connection Management:** Use context managers (`with` statements) for database connections and cursors to handle resource cleanup.\n- **Error Handling:** Implement proper exception handling to manage database errors gracefully.",
+    "time_taken": 125.75671148300171,
+    "tokens_per_sec": 6.474316478223792,
+    "metrics": {
+        "total_duration": 125750344400,
+        "load_duration": 3332000,
+        "prompt_eval_count": 78,
+        "eval_count": 812,
+        "eval_duration": 125418645000
+    }
+}

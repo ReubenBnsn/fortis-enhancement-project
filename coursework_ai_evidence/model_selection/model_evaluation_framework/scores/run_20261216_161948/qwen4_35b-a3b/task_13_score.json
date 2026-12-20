@@ -1,0 +1,8 @@
+{
+    "id": 13,
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate correctly identifies a Max-Priority Queue implemented via a Binary Heap as the optimal data structure. Time complexities for both operations are accurately stated as O(log n). The contrast with a sorted list is thoroughly explained, highlighting the O(n) insertion cost and unpredictable worst-case performance of a sorted list compared to the heap's consistent O(log n) operations. The candidate also provides additional insights into tie-breaking, concurrency, and extensions, which are not required but demonstrate a deeper understanding.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

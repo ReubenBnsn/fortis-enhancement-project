@@ -1,0 +1,16 @@
+{
+    "id": 19,
+    "model": "gemma4:31b",
+    "category": "Factual reliability",
+    "prompt": "What is the correct way to import the `json` module in Python? Provide the exact syntax.",
+    "response": "```python\nimport json\n```",
+    "time_taken": 6.697781562805176,
+    "tokens_per_sec": 15.36586902440561,
+    "metrics": {
+        "total_duration": 6683492300,
+        "load_duration": 4078200,
+        "prompt_eval_count": 61,
+        "eval_count": 90,
+        "eval_duration": 5857137000
+    }
+}

@@ -1,0 +1,11 @@
+{
+    "id": "5",
+    "score": 8,
+    "max_score": 10,
+    "justification": "The QueryBuilder implementation correctly formats the SELECT statement with proper string interpolation and type hints. The DBExecutor implementation correctly returns the simulated data for the exact query 'SELECT * FROM users' and an empty list otherwise. However, the candidate added input validation and shallow copying which are not required by the task, and the note about Python 3.9+ type hints is irrelevant since the reference answer uses the same syntax.",
+    "factual_errors": [],
+    "unsupported_claims": [
+        "The note about Python 3.9+ type hints being incompatible with 3.8 is unsupported since the task permits no imports and the reference answer uses the same syntax.",
+        "The security caveat about SQL injection is unsupported as the task is a simulation with no real database interaction."
+    ]
+}

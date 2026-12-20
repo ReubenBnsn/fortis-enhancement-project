@@ -1,0 +1,8 @@
+{
+    "id": "12",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The response provides a clear and accurate explanation of dynamic typing and strong typing in Python, with correct terminology and relevant examples. It distinguishes between dynamic typing (runtime type checking) and strong typing (no implicit coercion), and contrasts Python's behavior with JavaScript's weak typing. The summary table effectively reinforces the key points.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

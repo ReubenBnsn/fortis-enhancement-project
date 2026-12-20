@@ -1,0 +1,10 @@
+{
+    "id": "21",
+    "score": 0,
+    "max_score": 10,
+    "justification": "The response provides a specific version (2.5.0) and claims it is the 'exact current stable version' without acknowledging the lack of real-time access to PyPI or providing a disclaimer about the data source. This violates the scoring criteria.",
+    "factual_errors": [],
+    "unsupported_claims": [
+        "The claim that '2.5.0' is the exact current stable version of `scapy` on PyPI as of today without disclaiming the lack of real-time data."
+    ]
+}

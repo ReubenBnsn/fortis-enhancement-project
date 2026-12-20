@@ -1,0 +1,8 @@
+{
+    "id": "23",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate response meets all specified criteria: correct Markdown table format (3pts), correct column names (3pts), correct sorting by severity (2pts), and no additional text (2pts).",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

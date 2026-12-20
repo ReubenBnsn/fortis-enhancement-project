@@ -1,0 +1,8 @@
+{
+    "id": 14,
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate response correctly identifies the SQL injection vulnerability and provides a proper fix using parameterized queries. It also addresses secondary defects such as implicit global cursor, lack of resource management, and unbounded result sets. The response is thorough and technically accurate.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

@@ -1,0 +1,8 @@
+{
+    "id": "1",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate's implementation correctly adheres to the function signature, handles invalid lines by ignoring them, and accurately counts log levels. It improves upon the reference answer by using split('|', 2) to preserve messages containing '|', stripping whitespace from fields, and adding an isinstance guard for robustness. The logic is sound, and the edge cases are properly addressed.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

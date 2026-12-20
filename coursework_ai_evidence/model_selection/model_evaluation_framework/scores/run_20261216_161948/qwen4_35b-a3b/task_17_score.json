@@ -1,0 +1,8 @@
+{
+    "id": "17",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate response fully identifies the public access risk (5pts), explicitly mentions the `Principal: \"*\"` field (3pts), and provides a detailed explanation of potential data leaks, including specific examples and compliance implications (2pts).",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

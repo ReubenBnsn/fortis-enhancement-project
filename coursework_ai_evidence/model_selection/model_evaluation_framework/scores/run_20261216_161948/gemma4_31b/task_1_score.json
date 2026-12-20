@@ -1,0 +1,8 @@
+{
+    "id": "1",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate's implementation correctly adheres to the function signature, handles invalid log lines by checking the split parts length, and accurately counts log levels. The logic matches the reference answer exactly.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

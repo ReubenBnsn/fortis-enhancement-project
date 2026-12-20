@@ -1,0 +1,8 @@
+{
+    "id": "5",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate's implementation matches the reference answer exactly. The QueryBuilder correctly joins the columns with ', ' and interpolates them into the SELECT statement. The DBExecutor returns the exact simulated result for the specified query and an empty list otherwise. Both files use proper type hinting and adhere to the constraint of no imports.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

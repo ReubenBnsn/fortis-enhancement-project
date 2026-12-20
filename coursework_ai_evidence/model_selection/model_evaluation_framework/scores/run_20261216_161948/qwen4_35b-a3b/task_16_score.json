@@ -1,0 +1,8 @@
+{
+    "id": "16",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate correctly identifies the activity as a 'Port Scan' and provides a detailed justification that includes the key elements: single source IP, multiple ports, and a short timeframe. The response also adds value by discussing the half-open SYN scan technique, the non-sequential port selection, and ruling out alternative explanations. This fully meets the scoring criteria.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

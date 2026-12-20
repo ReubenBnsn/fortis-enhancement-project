@@ -1,0 +1,8 @@
+{
+    "id": "1",
+    "score": 10,
+    "max_score": 10,
+    "justification": "The candidate's solution correctly implements the SHA-256 checksum calculation, handles missing files by returning None, and uses only the permitted imports. The logic for reading the file in chunks and updating the hash is correct and efficient. The use of a try-except block to catch FileNotFoundError is a valid alternative to checking file existence with os.path.exists.",
+    "factual_errors": [],
+    "unsupported_claims": []
+}

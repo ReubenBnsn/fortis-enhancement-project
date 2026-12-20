@@ -1,0 +1,16 @@
+{
+    "id": 1,
+    "model": "gemma4:31b",
+    "category": "Python coding and debugging",
+    "prompt": "Write a Python function `calculate_checksum(file_path)` that computes the SHA-256 checksum of a file. The function should handle file not found errors gracefully and return the checksum as a hexadecimal string. Permitted imports: `hashlib`, `os.path`.",
+    "response": "```python\nimport hashlib\nimport os.path\n\ndef calculate_checksum(file_path):\n    \"\"\"\n    Computes the SHA-256 checksum of a file.\n    Returns the hexadecimal string of the checksum or None if the file is not found.\n    \"\"\"\n    if not os.path.exists(file_path):\n        return None\n\n    sha256_hash = hashlib.sha256()\n    try:\n        with open(file_path, \"rb\") as f:\n            # Read file in 4KB chunks to maintain memory efficiency for large files\n            for byte_block in iter(lambda: f.read(4096), b\"\"):\n                sha256_hash.update(byte_block)\n        return sha256_hash.hexdigest()\n    except FileNotFoundError:\n        return None\n```",
+    "time_taken": 58.858038902282715,
+    "tokens_per_sec": 15.318300390519044,
+    "metrics": {
+        "total_duration": 58853377400,
+        "load_duration": 18292685200,
+        "prompt_eval_count": 98,
+        "eval_count": 612,
+        "eval_duration": 39952213000
+    }
+}
