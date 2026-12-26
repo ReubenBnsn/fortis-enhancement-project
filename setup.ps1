@@ -9,10 +9,18 @@ function Invoke-Native {
     try { & $Command } finally { $ErrorActionPreference = $prev }
 }
 
+# Checks if llama.cpp can load without error (any build, CPU or GPU)
+function Test-LlamaBackend {
+    Invoke-Native { & $venvPy -c "import llama_cpp; llama_cpp.llama_backend_init()" 2>&1 } | Out-Null
+    return ($LASTEXITCODE -eq 0)
+}
+
+# Checks if llama.cpp can load AND offload to a GPU, without error (initialises the backend without loading full model)
 function Test-LlamaGpuBackend {
-    # Attempt to initialize the backend without loading a full model, so the 0xc000001d error can be caught before the app starts.
-    $testCmd = "import llama_cpp; llama_cpp.llama_backend_init()"
-    Invoke-Native { & $venvPy -c "$testCmd" 2>&1 } | Out-Null
+    $firstTest = "import llama_cpp; llama_cpp.llama_backend_init(); "
+    $secondTest = "sys.exit(0 if llama_cpp.llama_supports_gpu_offload() else 1)"
+
+    Invoke-Native { & $venvPy -c "$firstTest $secondTest" 2>&1 } | Out-Null
     return ($LASTEXITCODE -eq 0)
 }
 
@@ -20,12 +28,14 @@ Write-Host ""
 Write-Host "  Fortis - Cybersecurity Advisor : setup" -ForegroundColor Cyan
 Write-Host "  ----------------------------------------" -ForegroundColor DarkGray
 
+
 # 1. Python check (that a version above 3.10 is available)
+# TODO, currently allows 3.9 in check, should require 3.10+
 $py = $null
 foreach ($c in @("python", "py")) {
     try {
         $v = & $c --version 2>$null
-        if ($v -match "Python 3\.(1[0-4]|[0-9])") { $py = $c; break } #TODO this allows 3.9 - is 3.9 okay? check details in readme etc.
+        if ($v -match "Python 3\.(1[0-4]|[0-9])") { $py = $c; break }
     } catch {}
 }
 if (-not $py) {
@@ -37,6 +47,7 @@ if (-not $py) {
     exit 1
 }
 Write-Host "  [ok] $(& $py --version)"
+
 
 # 2. Virtual environment (venv) creation
 Set-Location $PSScriptRoot
@@ -69,35 +80,19 @@ if (-not $hasNvidia) {
     Write-Host "  [..] No NVIDIA GPU detected - CPU backend will be used instead"
 }
 
-# if ($LASTEXITCODE -ne 0) {
-#     try {
-#         $smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
-#         if ($smi) { & nvidia-smi -L | Out-Null; if ($LASTEXITCODE -eq 0) { $hasNvidia = $true } }
-#     } catch {}
-# }
-
     # This detect the current CUDA version from 'nvidia-smi' output
 if ($hasNvidia) {
 
-    $llamaCudaVersion = "124" # This sets the default llama version (to the previous hardcoded version 12.4)
-    $torchCudaVersion = "122" # This sets the default torch version (to a working hardcoded version 12.2)
+    # This sets the default llama & pytorch versions (to previously hardcoded values)
+    $llamaCudaVersion = "124"
+    $torchCudaVersion = "122"
 
-
-    # if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
-    #     $smiOut = & nvidia-smi | Out-String
-
-    #     if ($smiOut -match "CUDA Version: (\d+)\.(\d+)") {
-    #         $majorVersion = $matches[1]
-    #         $minorVersion = $matches[2]
-    #         $llamaCudaVersion = "${majorVersion}${minorVersion}" # full version, e.g. 121 or 126
-    #     }
-
-        # Write-Host "  [..] Installing CUDA-enabled PyTorch for accelerated GPU operations..."
-        # This uses the detected $llamaCudaVersion (12.4 by default) to pick the torch index
+        Write-Host "  [..] Installing CUDA-enabled PyTorch for accelerated GPU operations..."
         $torchIndex = "https://download.pytorch.org/whl/cu${torchCudaVersion}"
         & $venvPy -m pip install --disable-pip-version-check --quiet torch --extra-index-url $torchIndex
     # }
 }
+
 
 # 4. dependencies (skipped when already present)
 $probe = Invoke-Native { & $venvPy -c "import fastapi, chromadb, fitz, docx, pptx, openpyxl, reportlab, huggingface_hub, uvicorn, multipart, rank_bm25, matplotlib, webview, pytest" 2>$null }
@@ -116,6 +111,7 @@ if ($LASTEXITCODE -ne 0) {
 } else {
     Write-Host "  [ok] Dependencies present"
 }
+
 
 # 5. llama-cpp-python: uses a prebuilt CUDA wheel if an NVIDIA GPU is present, else uses the prebuilt CPU wheel (only attempts to build from source as a last resort as this needs MSVC/CMake which cannot be assumed)
 $marker = Join-Path $PSScriptRoot ".llama-cuda-ok"
@@ -145,7 +141,7 @@ if (-not $ok) {
     # TODO if any existing version is installed, this may be satisfied (e.g. if a CPU version is installed, but a GPU is available, the GPU may not work
     # TODO - remove --force-reinstall and add proper check logic later
 
-    if ((Test-LlamaGpuBackend)) { 
+    if ((Test-LlamaBackend)) { 
         $ok = $true
         Write-Host "  [ok] Engine installed (CPU)"
     } else {
@@ -154,6 +150,8 @@ if (-not $ok) {
         $LASTEXITCODE = 0
     }
 }
+# TODO - review the following, is a source build something wanted
+# The following builds from source as a last resort (CPU Build)
 if (-not $ok) {
     $hasMsvc = $false
     try {
@@ -166,8 +164,8 @@ if (-not $ok) {
     } catch {}
     if ($hasMsvc) {
         Write-Host "       No prebuilt wheel - compiling from source with the detected MSVC toolchain (needs CMake+nmake)..."
-        & $venvPy -m pip install --disable-pip-version-check --quiet llama-cpp-python 2>&1
-        if ((Test-LlamaGpuBackend)) { $ok = $true }
+        Invoke-Native {& $venvPy -m pip install --disable-pip-version-check --quiet llama-cpp-python 2>&1 }
+        if ((Test-LlamaBackend)) { $ok = $true }
     }
     if ($ok) {
         Write-Host "  [ok] Engine installed (CPU, built from source)"
@@ -180,15 +178,8 @@ if (-not $ok) {
         Read-Host "  Press Enter to exit"
         exit 1
     }
-} else {
-    Write-Host "  [ok] AI engine present"
-    if (-not (Test-Path $marker)) { New-Item -ItemType File -Path $marker -Force | Out-Null }
 }
 
-    # if (Test-Path "$venvPy") {
-    #     Invoke-Native { & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>&1 | Out-Null }
-    #     $LASTEXITCODE = 0
-    # }
 
 # 5. offline self-test (fast, no model download)
 Write-Host "  [..] Running offline sanity tests..."
