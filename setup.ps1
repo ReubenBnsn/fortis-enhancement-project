@@ -17,7 +17,7 @@ function Test-LlamaBackend {
 
 # Checks if llama.cpp can load AND offload to a GPU, without error (initialises the backend without loading full model)
 function Test-LlamaGpuBackend {
-    $firstTest = "import llama_cpp; llama_cpp.llama_backend_init(); "
+    $firstTest = "import llama_cpp, sys; llama_cpp.llama_backend_init(); "
     $secondTest = "sys.exit(0 if llama_cpp.llama_supports_gpu_offload() else 1)"
 
     Invoke-Native { & $venvPy -c "$firstTest $secondTest" 2>&1 } | Out-Null
@@ -113,31 +113,32 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 
-# 5. llama-cpp-python: uses a prebuilt CUDA wheel if an NVIDIA GPU is present, else uses the prebuilt CPU wheel (only attempts to build from source as a last resort as this needs MSVC/CMake which cannot be assumed)
+# 5. llama-cpp-python installation: uses a prebuilt CUDA wheel if an NVIDIA GPU is present, else uses the prebuilt CPU wheel (only attempts to build from source as a last resort as this needs MSVC/CMake which cannot be assumed)
 $marker = Join-Path $PSScriptRoot ".llama-cuda-ok"
 Write-Host "  [..] Installing the local AI engine (llama.cpp, ~200 MB)..."
 $ok = $false
 
+# Step 5A - trying the CUDA Wheel
 if ($hasNvidia) {
     $cudaUrl = "https://abetlen.github.io/llama-cpp-python/whl/cu${llamaCudaVersion}"
-
     Write-Host "       NVIDIA GPU detected - trying the CUDA wheel first..."
-    & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url $cudaUrl 2>&1
-        # TODO - remove --force-reinstall and add proper check logic later
+    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url $cudaUrl 2>&1 }
+    # TODO - remove --force-reinstall and add proper check logic before install later
 
     if (Test-LlamaGpuBackend) { 
         $ok = $true 
         New-Item -ItemType File -Path $marker -Force | Out-Null
         Write-Host "  [ok] Engine installed (GPU-accelerated)"
     } else {
-        Write-Host "       CUDA wheel failed to install or import - cleaning up and trying the CPU wheel..."
+        Write-Host "       CUDA wheel failed validation - cleaning up..."
         Invoke-Native { & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>&1 | Out-Null }
-        $LASTEXITCODE = 0
     }
 }
+
+# Stepp 5B - trying the CPU wheel (if the GPU was not validated)
 if (-not $ok) {
-    Write-Host "       Trying the prebuilt CPU wheel (llama.cpp CPU index)..."
-    & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1
+    Write-Host "       Trying the prebuilt CPU wheel..."
+    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 }
     # TODO if any existing version is installed, this may be satisfied (e.g. if a CPU version is installed, but a GPU is available, the GPU may not work
     # TODO - remove --force-reinstall and add proper check logic later
 
@@ -145,13 +146,13 @@ if (-not $ok) {
         $ok = $true
         Write-Host "  [ok] Engine installed (CPU)"
     } else {
-        Write-Host "       CPU wheel unavailable - cleaning up and trying PyPI (may build from source)..."
+        Write-Host "       CPU wheel unavailable - cleaning up..."
         Invoke-Native { & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>&1 | Out-Null }
-        $LASTEXITCODE = 0
     }
 }
-# TODO - review the following, is a source build something wanted
-# The following builds from source as a last resort (CPU Build)
+
+# Step 5C - Builds from source as a last resort (CPU Build)
+# TODO - review the following, is a source build something wanted at all?
 if (-not $ok) {
     $hasMsvc = $false
     try {
