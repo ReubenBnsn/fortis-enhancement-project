@@ -3610,4 +3610,425 @@ Verdict: The script is now in a highly testable state. If you delete your .venv 
 
 
 
+I ran the code but it still defaulted to building from source. How do I fix this issue. I will remove the bvuild from source option for now.
+
+
+
+  [ok] Dependencies installed
+
+  [..] Installing the local AI engine (llama.cpp, ~200 MB)...
+
+       NVIDIA GPU detected - trying the CUDA wheel first...
+
+       CUDA wheel failed to install or import - cleaning up and trying the CPU wheel...
+
+       Trying the prebuilt CPU wheel (llama.cpp CPU index)...
+
+       CPU wheel unavailable - cleaning up and trying PyPI (may build from source)...
+
+       No prebuilt wheel - compiling from source with the detected MSVC toolchain (needs CMake+nmake)...
+
+  [ok] Engine installed (CPU, built from source)
+
+  [..] Running offline sanity tests...
+
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+
+    @app.on_event("startup")
+
+.venv\Lib\site-packages\fastapi\applications.py:5037
+
+  C:\Users\rbenson1\Documents\repos\fortis-enhancement-project\.venv\Lib\site-packages\fastapi\applications.py:5037: DeprecationWarning:
+
+          on_event is deprecated, use lifespan dependencies instead.
+
+          Read more about it in the
+
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+239 passed, 3 warnings in 13.47s
+
+  [ok] Self-tests passed
+
+  Setup complete. Starting Fortis...
+
+  (First chat message downloads the AI model - about 3.4 GB, one time.)
+
+
+
+@setup.ps1 
+
+1 context item
+The fact that it skipped both the CUDA wheel and the CPU wheel to fall back to a source build means that pip could not find a binary compatible with your specific environment.
+
+Why this is happening (The "Binary Gap")
+When you use --only-binary :all:, pip will fail if it cannot find a wheel that matches your exact combination of:
+
+Python Version (e.g., 3.11 vs 3.12 vs 3.13)
+Operating System (Windows x64)
+CUDA Version (the URL you provided)
+If you are using Python 3.13, for example, many of the prebuilt wheels on the abetlen index might not be uploaded yet, or they might be named differently.
+
+How to diagnose and fix this
+To fix this, we need to see why pip is rejecting the wheels. We need to remove --quiet and --only-binary :all: temporarily to see the error message.
+
+1. The "Diagnostic" Change
+Change the installation lines to this so we can see the actual error:
+
+
+Apply
+# Change this:
+& $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url $cudaUrl 2>&1
+
+# To this:
+& $venvPy -m pip install --disable-pip-version-check --force-reinstall llama-cpp-python --extra-index-url $cudaUrl 2>&1
+(Removing --quiet and --only-binary allows pip to tell us "No matching distribution found for llama-cpp-python" or "Found version X but it requires Python 3.12".)
+
+2. Check your Python Version
+Run this in your terminal:
+
+
+Apply
+.\.venv\Scripts\python.exe --version
+If you are on Python 3.13, this is likely the culprit. The llama-cpp-python wheels are often delayed for the newest Python release. If you are on 3.13, I strongly recommend downgrading the venv to 3.12 for maximum wheel compatibility.
+
+3. Verify the Wheel URL
+Open this URL in your browser: https://abetlen.github.io/llama-cpp-python/whl/cu124 Look at the filenames. They look like this: llama_cpp_python-0.2.x-cp312-cp312-win_amd64.whl
+
+cp312 means Python 3.12.
+If you don't see cp313 and you are using Python 3.13, the wheel simply doesn't exist yet.
+Immediate Action Plan
+If you want to stop the "Build from Source" behavior and find the real problem:
+
+Remove the MSVC/Source build block as you suggested. This will force the script to fail and show us the error instead of "fixing" it by spending 10 minutes compiling a CPU version.
+Remove --quiet from the pip commands.
+Run the script again and paste the output here.
+I suspect you are using Python 3.13, and the wheels on the index only go up to 3.12. If that's the case, the fix is to use Python 3.12.
+
+
+
+
+
+
+I have made some changes & comments to make code clearer.
+
+- Got ride of else statement that marked non-GPU installs as GPU.
+
+- Updated source build to not use the GPU test (and added the new test).
+
+- Added a LlamaBackend test for any build (GPU & CPU) and improved the GPUBackend LLama test.
+
+- Added comments throughout for clarity and understanding.
+
+- Cleared up old commented out code.
+
+
+
+Review these changes and comments. Ensure all changes strong and written properly, confirm that all comments clear and correct, ensure that all commented out code removed was unuseful (especially confirm the removal of code that detected torch & cuda version). Share the code & line with me that is incorrect and provide clear reasoning if you believe a change was not implemented correctly or should not have been made. Use @Git Diff and @setup.ps1 for this.
+
+2 context items
+I have reviewed the 
+setup.ps1
+ and the Git Diff. Overall, the script is much cleaner, and the separation of Test-LlamaBackend (existence) and Test-LlamaGpuBackend (capability) is a significant architectural improvement.
+
+1. Review of Logic & Comments
+Backend Tests: The new Test-LlamaGpuBackend is excellent. By checking llama_supports_gpu_offload(), you are now actually verifying GPU capability rather than just binary compatibility.
+Source Build Logic: Correctly updated to use Test-LlamaBackend. It would be illogical for a source build (which defaults to CPU unless specific environment variables are set) to be validated by a GPU test.
+Comments: The comments are clear, professional, and accurately describe the "why" behind the steps.
+Removal of Old Code: The removal of the nvidia-smi regex detection is correct. Since you have decided to use stable, hardcoded versions (124/122), the regex was redundant and a potential point of failure.
+2. Critical Errors Found
+I found one critical syntax error and one logic flaw that will cause the script to fail or behave unexpectedly.
+
+Error A: The Python Command Syntax (Critical)
+Location: Line 22
+
+
+Apply
+Invoke-Native { & $venvPy -c "$firstTest" "$secondTest" 2>&1 } | Out-Null
+Reasoning: The -c (command) flag in Python accepts exactly one string. You are passing two separate strings ($firstTest and $secondTest). Python will execute the first one and ignore the second, or throw a syntax error. Fix: Concatenate them into a single string.
+
+Error B: The CPU Wheel Validation (Logic)
+Location: Line 148
+
+
+Apply
+if ((Test-LlamaGpuBackend)) { 
+    $ok = $true
+    Write-Host "  [ok] Engine installed (CPU)"
+}
+Reasoning: You are using the GPU test to validate the CPU wheel installation. Since a CPU wheel will never support GPU offload, Test-LlamaGpuBackend will return false, and the script will skip the CPU wheel and go straight to the source build, even if the CPU wheel installed perfectly. Fix: Change this to Test-LlamaBackend.
+
+3. Summary of Required Changes
+| Line | Current Code | Recommended Change | Reason | | :--- | :--- | :--- | :--- | | 22 | -c "$firstTest" "$secondTest" | -c "$firstTest $secondTest" | Python -c only takes one argument. | | 148 | if ((Test-LlamaGpuBackend)) | if ((Test-LlamaBackend)) | CPU wheels cannot pass a GPU test. |
+
+Final Verdict
+Once those two lines are fixed, the script is production-ready. The comments are accurate, the "Torch-First" sequence is preserved, and the validation logic is now scientifically sound.
+
+
+
+
+
+
+Changes made.
+
+
+
+Review @setup.ps1  in great depth, my concerns at a brief look include, is pytorch needed, is it better to check for compatible cuda, should I have LASTEXITCODE - saw some discussion about whether it is needed.
+
+
+
+Check for any code that is syntactically wrong, does not do what it is intended or is written badly, makethis review in depth and identify sections of code with issues, suggest improvements for these blocks of code.
+
+1 context item
+This is a deep-dive technical review of your 
+setup.ps1
+. I have analyzed it for architectural soundness, Windows PowerShell specifics, and the specific dependencies of llama-cpp-python.
+
+1. High-Level Architectural Concerns
+Is PyTorch actually needed?
+Technically, no. llama-cpp-python is a binding for llama.cpp (C++), not a PyTorch model. It does not require PyTorch to run. However, in your specific context, YES it is needed. You are using chromadb and other embedding libraries in your 
+requirements-dev.txt
+. Many of these libraries depend on torch or numpy. If you don't install the CUDA version of Torch first, pip will install the CPU version of Torch as a dependency for chromadb, which can lead to conflicts or "CUDA Gap" issues when the system tries to load CUDA-enabled binaries later. Keep the Torch-First sequence.
+
+Should you check for compatible CUDA?
+Your current approach (hardcoding 124 and 122) is the safest for a setup script. Attempting to dynamically detect the CUDA version via nvidia-smi is fragile because:
+
+The driver version $\neq$ the toolkit version.
+Regex can fail across different driver versions.
+If the user has CUDA 12.6, the 12.4 wheels usually work (backward compatibility), but if you try to find a 12.6 wheel that doesn't exist, the script fails. Verdict: Stick to the hardcoded stable versions.
+Is $LASTEXITCODE needed?
+Yes. In PowerShell, when you run an external .exe (like python.exe or pip.exe), PowerShell does not throw a terminating error if the program fails; it simply sets the $LASTEXITCODE variable. If you remove these checks, your script will print [ok] even if the installation actually crashed.
+
+2. In-Depth Code Review & Issue Identification
+Issue A: The "CPU Wheel" Logic Gap (Critical)
+Location: Line 138
+
+
+Apply
+if (-not Test-LlamaBackend) {
+Reasoning: This logic is flawed. If the GPU wheel installation failed (meaning $ok is still $false), but the pip install actually succeeded in installing something (like a broken version or a partial install), Test-LlamaBackend might return true. This would cause the script to skip the CPU wheel attempt entirely, even though the GPU version is broken. Improvement: Use the $ok flag you already created.
+
+Issue B: The "GPU-to-CPU" Transition (Logic)
+Location: Line 133
+
+
+Apply
+Invoke-Native { & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>&1 | Out-Null }
+Reasoning: You are uninstalling the failed GPU wheel, but you aren't resetting the state. If the uninstall fails for some reason, the subsequent CPU install might conflict. Improvement: Ensure the uninstall is wrapped in a way that doesn't stop the script but guarantees a clean slate.
+
+Issue C: Python Version Regex (Minor/Cleanup)
+Location: Line 31
+
+
+Apply
+if ($v -match "Python 3\.(1[0-4]|[0-9])")
+Reasoning: This regex is confusing. [0-9] matches any single digit, meaning it allows Python 3.0 through 3.9. Your comment says it should be 3.10+. Improvement: Use a cleaner regex: Python 3\.(1[0-4])$.
+
+3. Suggested Improvements (Code Blocks)
+Here are the specific blocks I recommend replacing to make the script "bulletproof."
+
+Fix 1: The Python Version Check
+
+Apply
+# 1. Python check (Require 3.10 to 3.14)
+$py = $null
+foreach ($c in @("python", "py")) {
+    try {
+        $v = & $c --version 2>$null
+        if ($v -match "Python 3\.(1[0-4])$") { $py = $c; break } 
+    } catch {}
+}
+Fix 2: The Llama Installation Sequence (The "Golden Path")
+Replace the entire Section 5 (from line 120 to 170) with this logic:
+
+
+Apply
+# 5. llama-cpp-python installation
+$marker = Join-Path $PSScriptRoot ".llama-cuda-ok"
+Write-Host "  [..] Installing the local AI engine (llama.cpp, ~200 MB)..."
+$ok = $false
+
+# STEP A: Try CUDA Wheel
+if ($hasNvidia) {
+    $cudaUrl = "https://abetlen.github.io/llama-cpp-python/whl/cu${llamaCudaVersion}"
+    Write-Host "       NVIDIA GPU detected - trying the CUDA wheel first..."
+    & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url $cudaUrl 2>&1
+
+    if (Test-LlamaGpuBackend) { 
+        $ok = $true 
+        New-Item -ItemType File -Path $marker -Force | Out-Null
+        Write-Host "  [ok] Engine installed (GPU-accelerated)"
+    } else {
+        Write-Host "       CUDA wheel failed validation - cleaning up..."
+        Invoke-Native { & $venvPy -m pip uninstall --yes llama_cpp_python 2>&1 | Out-Null }
+    }
+}
+
+# STEP B: Try CPU Wheel (if GPU failed or not present)
+if (-not $ok) {
+    Write-Host "       Trying the prebuilt CPU wheel..."
+    & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1
+
+    if (Test-LlamaBackend) { 
+        $ok = $true
+        Write-Host "  [ok] Engine installed (CPU)"
+    } else {
+        Write-Host "       CPU wheel failed validation - cleaning up..."
+        Invoke-Native { & $venvPy -m pip uninstall --yes llama_cpp_python 2>&1 | Out-Null }
+    }
+}
+
+# STEP C: Last Resort - Source Build
+if (-not $ok) {
+    # ... (Keep your existing MSVC detection and source build block here) ...
+    # Just ensure it uses: if (Test-LlamaBackend) { $ok = $true }
+}
+Final Summary of the Review
+PyTorch: Keep it. It prevents dependency hell with chromadb.
+CUDA Detection: Hardcoding is the correct choice for stability.
+$LASTEXITCODE: Essential. Do not remove.
+Syntax: The Python -c fix you made is correct.
+Logic: The main risk is the transition between GPU $\rightarrow$ CPU $\rightarrow$ Source. Using the $ok flag consistently is the only way to ensure the user doesn't end up with a broken installation.
+
+
+
+
+
+So I don't need --disable-pip-version-check in?  for the first one? why not?
+
+
+
+dO i ALSO NOT NEED Invoke-Native for  operations in step B? does it not stop the ps operation from dying.
+
+
+
+@setup.ps1 @Git Diff 
+
+
+
+I will fix the python version issue after this.
+
+2 context items
+Let's address your specific questions about pip flags and Invoke-Native first, as these are critical for the stability of your script.
+
+1. Do you need --disable-pip-version-check?
+Yes, you should keep it. In your current code, you have it in some places and not others. It doesn't affect whether the package installs, but it prevents pip from printing a loud warning like "A new version of pip is available..." every time a command is run.
+
+Since you are using --quiet, the version check warning often "leaks" through and clutters the console. For a professional setup script, keep it on every single pip command to ensure the output remains clean.
+
+2. Do you need Invoke-Native for Step B?
+Yes, you absolutely need it. Here is why: Invoke-Native wraps the command in a try/finally block that sets $ErrorActionPreference = "Continue".
+
+If you run a pip install without Invoke-Native and it fails (e.g., a network timeout or a 404 on the wheel URL), and your global $ErrorActionPreference is set to "Stop" (which it is at the top of your script), the entire setup script will crash immediately.
+
+By using Invoke-Native, you tell PowerShell: "Try to run this, and if it fails, don't kill the whole script; just let me check the $LASTEXITCODE and decide what to do next."
+
+3. Review of your current 
+setup.ps1
+ (The "Danger Zones")
+Looking at your provided code, there are a few inconsistencies that will cause the issues we discussed:
+
+The "Missing" Invoke-Native in Step 5A
+Line 126:
+
+
+Apply
+& $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url $cudaUrl 2>&1
+Problem: This is NOT wrapped in Invoke-Native. If the CUDA wheel installation fails due to a network error or a binary mismatch, the script will crash and exit instead of moving to Step 5B (the CPU wheel).
+
+The "Inconsistent" pip flags in Step 5B
+Line 141:
+
+
+Apply
+Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 }
+Observation: This one is correct. It uses Invoke-Native and the flags.
+
+Final Recommendations for this block:
+To make this script truly robust, apply these three rules to every installation step:
+
+Always wrap in Invoke-Native { ... }.
+Always include --disable-pip-version-check.
+Always use the $ok flag to determine if you should move to the next fallback.
+Corrected Logic Flow for Section 5:
+
+
+Apply
+# Step 5A - CUDA
+if ($hasNvidia) {
+    # ...
+    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url $cudaUrl 2>&1 }
+    if (Test-LlamaGpuBackend) { $ok = $true; ... } else { ... }
+}
+
+# Step 5B - CPU
+if (-not $ok) {
+    # ...
+    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 }
+    if (Test-LlamaBackend) { $ok = $true; ... } else { ... }
+}
+
+# Step 5C - Source
+if (-not $ok) {
+    # ...
+    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet llama-cpp-python 2>&1 }
+    if (Test-LlamaBackend) { $ok = $true; ... }
+}
+Verdict: Fix the missing Invoke-Native in Step 5A and ensure --disable-pip-version-check is present everywhere. Once you do that and fix the Python version regex, your script is technically complete.
+
+
+
+
+
+
+Now onto fixing the pyhton version
+
+To fix the Python version check, we need to address the regex. Your current regex Python 3\.(1[0-4]|[0-9]) is logically flawed because [0-9] matches any single digit (0-9), which effectively allows Python 3.0 through 3.9, contradicting your goal of requiring 3.10+.
+
+Here is the precise fix.
+
+The Recommended Change
+Replace the loop in Section 1 with this:
+
+
+Apply
+# 1. Python check (Require 3.10 to 3.14)
+$py = $null
+foreach ($c in @("python", "py")) {
+    try {
+        $v = & $c --version 2>$null
+        # This regex ensures the version is exactly 3.10, 3.11, 3.12, 3.13, or 3.14
+        if ($v -match "Python 3\.(1[0-4])$") { $py = $c; break }
+    } catch {}
+}
+Technical Explanation:
+3\.(1[0-4]):
+3\. matches the literal "3.".
+(1[0-4]) is a capturing group that matches a 1 followed by any digit from 0 to 4. This explicitly covers 10, 11, 12, 13, 14.
+$: This is the "end of string" anchor. It prevents the regex from matching something like Python 3.10.12 if you only wanted the major/minor, though in this case, it ensures we aren't matching a version like 3.100 (if that ever existed).
+Why remove |[0-9]?: In regex, the pipe | means "OR". By saying (1[0-4]|[0-9]), you were saying "Match 10-14 OR match any single digit 0-9". This is why 3.9 was still passing.
+Final Checklist for your 
+setup.ps1
+Once you apply this Python fix and the Invoke-Native fixes from the previous step, your script will have:
+
+[x] Deterministic CUDA versions (12.4/12.2).
+[x] Torch-First installation (prevents CPU-torch overrides).
+[x] Robust Validation (Test-LlamaGpuBackend vs Test-LlamaBackend).
+[x] Safe Fallbacks (CUDA $\rightarrow$ CPU $\rightarrow$ Source).
+[x] Crash Protection (Invoke-Native on all external calls).
+[x] Correct Versioning (Strict 3.10+ requirement).
+You are now ready to commit and test.
+
+
+Compact conversation
+
+
+
+
+
+
 
