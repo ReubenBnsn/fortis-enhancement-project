@@ -3610,6 +3610,9 @@ Verdict: The script is now in a highly testable state. If you delete your .venv 
 
 
 
+
+
+
 I ran the code but it still defaulted to building from source. How do I fix this issue. I will remove the bvuild from source option for now.
 
 
@@ -4022,6 +4025,791 @@ Once you apply this Python fix and the Invoke-Native fixes from the previous ste
 [x] Crash Protection (Invoke-Native on all external calls).
 [x] Correct Versioning (Strict 3.10+ requirement).
 You are now ready to commit and test.
+
+
+
+
+
+
+Python detected succesfully, after clearing existing venv and appdata files, I got the following key lines output...
+
+
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project> powershell -ExecutionPolicy Bypass -File setup.ps1
+
+
+
+  Fortis - Cybersecurity Advisor : setup
+
+  ----------------------------------------
+
+  [ok] Python 3.14.6
+
+  [..] Creating virtual environment (one-time)...
+
+  [ok] NVIDIA GPU detected
+
+  [..] Installing CUDA-enabled PyTorch for accelerated GPU operations...
+
+  [..] Installing dependencies (first run only, ~5 min)...
+
+
+
+  [ok] Dependencies installed
+
+  [..] Installing the local AI engine (llama.cpp, ~200 MB)...
+
+       NVIDIA GPU detected - trying the CUDA wheel first...
+
+       CUDA wheel failed validation - cleaning up...
+
+       Trying the prebuilt CPU wheel...
+
+       CPU wheel unavailable - cleaning up...
+
+       No prebuilt wheel - compiling from source with the detected MSVC toolchain (needs CMake+nmake)...
+
+  [ok] Engine installed (CPU, built from source)
+
+  [..] Running offline sanity tests...
+
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+=========================== short test summary info ===========================
+
+FAILED desktop/tests/test_chat_history.py::test_report_turns_are_persisted_too
+
+FAILED desktop/tests/test_chat_report_export.py::test_stream_report_request_writes_file_to_report_dir[docx-.docx-<lambda>]
+
+FAILED desktop/tests/test_chat_report_export.py::test_stream_report_request_writes_file_to_report_dir[pptx-.pptx-<lambda>]
+
+FAILED desktop/tests/test_chat_report_export.py::test_stream_report_request_writes_file_to_report_dir[pdf-.pdf-<lambda>]
+
+FAILED desktop/tests/test_chat_report_export.py::test_stream_report_request_format_selection
+
+FAILED desktop/tests/test_chat_report_export.py::test_chat_report_request_writes_file
+
+FAILED desktop/tests/test_chat_report_export.py::test_report_slash_command_generates_and_downloads
+
+FAILED desktop/tests/test_chat_report_export.py::test_stream_report_without_documents_is_friendly_error
+
+FAILED desktop/tests/test_integration.py::test_report_generation_invalid_format
+
+FAILED desktop/tests/test_integration.py::test_report_generation_engagement_not_found
+
+10 failed, 229 passed, 3 warnings in 11.73s
+
+  [X] Self-test failed - see output above
+
+  Press Enter to exit:
+
+
+
+-----------------------
+
+build from source  should not really ever happen, it requires more software and is a last resort. Why has it defaulted to this, when thereis an NVIDIA GeForce RTX 5080 16GB GPU and an Intel(R) Core(TM) Ultra 7 265 CPU?
+
+
+
+What is the issue, how do I test and fix this
+
+
+
+Review @setup.ps1 @llama_engine.py and @app.py and @app.py 
+
+3 context items
+The fact that your system has an RTX 5080 (a brand new Blackwell architecture card) and is falling back to a CPU source build is a clear indicator of a Wheel Compatibility Gap.
+
+Why it defaulted to Source Build (The "Why")
+The RTX 5080 is too new: The prebuilt wheels on abetlen.github.io are compiled against specific CUDA versions (like 12.4). While CUDA is generally backward compatible, the Python version is the primary key for wheels.
+Python 3.14 is the culprit: Your logs show [ok] Python 3.14.6. Python 3.14 is an experimental/alpha version. Prebuilt wheels for llama-cpp-python almost certainly do not exist for 3.14 yet (they usually target 3.10, 3.11, 3.12, and occasionally 3.13).
+The Chain Reaction:
+pip looks for a 3.14 CUDA wheel $\rightarrow$ Not found.
+pip looks for a 3.14 CPU wheel $\rightarrow$ Not found.
+pip attempts to build from source using your MSVC toolchain $\rightarrow$ Succeeds (but defaults to CPU).
+The RTX 5080 is powerful, but it cannot be used if the Python binary cannot load the CUDA-compiled library.
+
+How to Test and Fix This
+1. The Immediate Fix: Downgrade Python
+To get GPU acceleration on a 5080, you must use a Python version that has prebuilt wheels. I strongly recommend Python 3.11 or 3.12.
+
+Action: Uninstall Python 3.14 and install Python 3.12.
+Why: 3.12 is the current "sweet spot" where almost all AI libraries (Torch, Llama-cpp) have stable, prebuilt CUDA wheels.
+2. Verify the "CUDA Marker"
+In engine/llama_engine.py, you have a function 
+_backend_wheel()
+ that checks for a .llama-cuda-ok marker.
+
+Because your setup script failed the GPU test and fell back to source, that marker was never created.
+Even if the source build had worked for GPU (which it didn't, as it defaults to CPU), the app would still report "cpu" because the marker is missing.
+3. Fix the "Self-Test" Failures
+Your tests are failing on Report Export (docx, pptx, pdf). This is likely because the 
+setup.ps1
+ is running in a environment where the output directories (like reports/) aren't created or the permissions are restricted. However, this is secondary to the GPU issue.
+
+Code Review & Improvements
+setup.ps1
+The script is doing exactly what it was told to do: Try CUDA $\rightarrow$ Try CPU $\rightarrow$ Try Source. The logic is sound; the environment (Python 3.14) is the problem.
+
+engine/llama_engine.py
+There is a potential issue in 
+_auto_gpu_layers
+.
+
+It calculates VRAM needs based on model_gb.
+With an RTX 5080 (16GB), you should be able to offload almost any Qwen3.5 model fully.
+Improvement: Ensure 
+can_use_cuda()
+ in engine/hardware is actually returning True. If the wheel is CPU-only, 
+can_use_cuda()
+ will return False, and 
+_auto_gpu_layers
+ will return 0, forcing CPU mode even if the hardware is there.
+server/app.py & desktop/app.py
+These are mostly orchestration layers. The issue is deeper in the llama_cpp binary installation.
+
+Summary of Action Plan
+Change Python Version: Install Python 3.12.x.
+Clean Slate: Delete the .venv folder and the .llama-cuda-ok file (if it exists).
+Rerun 
+setup.ps1
+:
+It should now find a prebuilt CUDA wheel for Python 3.12.
+Test-LlamaGpuBackend should return True.
+The marker .llama-cuda-ok will be created.
+Verify in UI: Launch the app and check /api/model/status. You should see backend_wheel: "cuda" and offload: "full".
+Final Note on the RTX 5080: Since it is a Blackwell card, if the 12.4 wheels still fail, you may need to set the environment variable CMAKE_ARGS="-DGGML_CUDA=ON" and build from source specifically for CUDA, but try the Python 3.12 downgrade first—it is the most likely fix.
+
+
+
+
+
+
+1,2,3. Installed Python3.12, cleared venv & app data, then retried setup...
+
+
+
+
+
+PS C:\Users\rbenson1> cd C:\Users\rbenson1\Documents\repos\fortis-enhancement-project\
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project> powershell -ExecutionPolicy Bypass -File setup.ps1
+
+  Fortis - Cybersecurity Advisor : setup
+
+  ----------------------------------------
+
+  [ok] Python 3.12.0
+
+  [..] Creating virtual environment (one-time)...
+
+  [ok] NVIDIA GPU detected
+
+  [..] Installing CUDA-enabled PyTorch for accelerated GPU operations...
+
+  [..] Installing dependencies (first run only, ~5 min)...
+
+
+
+...
+
+
+
+  [ok] Dependencies installed
+
+  [..] Installing the local AI engine (llama.cpp, ~200 MB)...
+
+       NVIDIA GPU detected - trying the CUDA wheel first...
+
+       CUDA wheel failed validation - cleaning up...
+
+       Trying the prebuilt CPU wheel...
+
+       CPU wheel unavailable - cleaning up...
+
+       No prebuilt wheel - compiling from source with the detected MSVC toolchain (needs CMake+nmake)...
+
+
+
+Same issue - trying to build from source. Cancelled after this as it will not be using the CUDA wheel.
+
+
+
+What is the next issue, how do I fix this?
+
+Since you are on Python 3.12 and have a high-end NVIDIA GPU, but the prebuilt wheels are still failing validation, we have reached the "CUDA Version Mismatch" or "Driver/Toolkit Gap" stage.
+
+The Diagnosis: Why is it still failing?
+When Test-LlamaGpuBackend fails, it means one of two things:
+
+The Wheel is incompatible with your Driver: The prebuilt wheel is compiled for CUDA 12.4. If your driver is too old (unlikely for a 5080) or if there is a conflict with the installed CUDA runtime, the DLL fails to load.
+The Wheel is incompatible with the GPU Architecture: The RTX 5080 (Blackwell) is so new that the prebuilt wheels (compiled for Ada/Ampere) might be failing the internal llama_supports_gpu_offload() check because the binary doesn't recognize the SM (Streaming Multiprocessor) version of the 5080.
+The Solution: Forced CUDA Source Build
+Since prebuilt wheels are failing, you must build from source, but you must do it specifically for CUDA.
+
+Currently, your 
+setup.ps1
+ does a "last resort" build, but it doesn't pass any CUDA flags, so it defaults to a CPU build. To fix this, we need to modify 
+setup.ps1
+ to tell the compiler: "Use the CUDA toolkit to build this."
+
+Step 1: Install the CUDA Toolkit (Required for Source Build)
+You cannot build a GPU-accelerated version of llama-cpp-python without the CUDA Toolkit installed on your Windows OS.
+
+Download and install CUDA Toolkit 12.4 (to match your script's target) from NVIDIA.
+Restart your computer after installation so the nvcc compiler is in your PATH.
+Step 2: Modify 
+setup.ps1
+ to support CUDA Source Builds
+We need to change the "Last Resort" section. Instead of just running pip install, we need to set environment variables that tell llama-cpp-python to compile with CUDA support.
+
+Find this block in 
+setup.ps1
+ (Step 5C):
+
+
+Apply
+if ($hasMsvc) {
+    Write-Host "       No prebuilt wheel - compiling from source with the detected MSVC toolchain (needs CMake+nmake)..."
+    Invoke-Native {& $venvPy -m pip install --disable-pip-version-check --quiet llama-cpp-python 2>&1 }
+    if ((Test-LlamaBackend)) { $ok = $true }
+}
+Replace it with this "CUDA-Aware" Source Build logic:
+
+
+Apply
+if ($hasMsvc) {
+    if ($hasNvidia) {
+        Write-Host "       No prebuilt wheel - compiling from source WITH CUDA support..."
+        # Set environment variables for the compiler
+        $env:CMAKE_ARGS = "-DGGML_CUDA=on"
+        # Force pip to ignore the cache and build from source
+        Invoke-Native { & $venvPy -m pip install --no-cache-dir --force-reinstall --disable-pip-version-check --quiet llama-cpp-python 2>&1 }
+        
+        # Check if the source build actually enabled GPU
+        if (Test-LlamaGpuBackend) { 
+            $ok = $true 
+            New-Item -ItemType File -Path $marker -Force | Out-Null
+            Write-Host "  [ok] Engine built from source (GPU-accelerated)"
+        } else {
+            Write-Host "       CUDA source build failed to enable GPU. Falling back to CPU source build..."
+            $env:CMAKE_ARGS = "" # Clear CUDA args
+            Invoke-Native { & $venvPy -m pip install --no-cache-dir --force-reinstall --disable-pip-version-check --quiet llama-cpp-python 2>&1 }
+            if (Test-LlamaBackend) { $ok = $true }
+        }
+    } else {
+        Write-Host "       No prebuilt wheel - compiling from source (CPU)..."
+        Invoke-Native {& $venvPy -m pip install --disable-pip-version-check --quiet llama-cpp-python 2>&1 }
+        if ((Test-LlamaBackend)) { $ok = $true }
+    }
+}
+Why this fixes it:
+$env:CMAKE_ARGS = "-DGGML_CUDA=on": This is the magic switch. Without this, pip install llama-cpp-python just builds a CPU version. This flag tells the C++ compiler to link against the CUDA libraries.
+--no-cache-dir: Prevents pip from reusing the failed CPU build it already cached in your appdata.
+Test-LlamaGpuBackend: We now verify the source build actually worked for GPU before marking it as $ok.
+Summary of your new workflow:
+Install CUDA Toolkit 12.4 $\rightarrow$ Restart PC.
+Update 
+setup.ps1
+ with the code above.
+Clear .venv one last time.
+Run 
+setup.ps1
+.
+Because you have an RTX 5080, a source build is actually the best way to ensure the binary is optimized specifically for your Blackwell architecture.
+
+
+
+
+
+
+I do not want it to be built from source. This project is meant to be as accessible as possible, comments from the creator are firmly against building from source as it requires durther installed software (like the cuda toolkit). I have been tempted to remove this option entirely.
+
+
+
+Find another way to identify an appropriate version.
+
+If the goal is zero-config accessibility, you are correct: requiring the CUDA Toolkit is a deal-breaker. We must make the prebuilt wheels work.
+
+The fact that you have an RTX 5080 and Python 3.12 but the wheels are failing validation means the version mapping is wrong. You are currently trying CUDA 12.4 wheels, but your system/driver might be expecting something else, or the wheels for 12.4 are simply not compatible with the Blackwell architecture.
+
+The Strategy: "The Wheel Probe"
+Instead of guessing one version (12.4), we should implement a probing mechanism. There are several CUDA wheel versions available (e.g., 12.1, 12.2, 12.4). Instead of failing and going to source, the script should try the most likely candidates in order.
+
+1. The Fix for 
+setup.ps1
+We will replace the hardcoded $llamaCudaVersion = "124" with a list of versions to try.
+
+Replace Section 3 (GPU Detection/Versions) and Section 5A with this logic:
+
+
+Apply
+# 3. GPU Detection
+# ... (keep your existing nvidia-smi detection) ...
+
+if ($hasNvidia) {
+    # List of CUDA wheel versions to probe, from newest to oldest
+    $cudaVersions = @("124", "122", "121") 
+    $torchCudaVersion = "122" # Torch is more stable on 12.2
+
+    Write-Host "  [..] Installing CUDA-enabled PyTorch..."
+    $torchIndex = "https://download.pytorch.org/whl/cu${torchCudaVersion}"
+    & $venvPy -m pip install --disable-pip-version-check --quiet torch --extra-index-url $torchIndex
+}
+
+# ... (keep Section 4 dependencies) ...
+
+# 5. llama-cpp-python installation
+$marker = Join-Path $PSScriptRoot ".llama-cuda-ok"
+Write-Host "  [..] Installing the local AI engine (llama.cpp)..."
+$ok = $false
+
+if ($hasNvidia) {
+    # PROBE: Try different CUDA wheels until one passes validation
+    foreach ($ver in $cudaVersions) {
+        $cudaUrl = "https://abetlen.github.io/llama-cpp-python/whl/cu${ver}"
+        Write-Host "       Trying CUDA wheel version ${ver}..."
+        
+        & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url $cudaUrl 2>&1
+
+        if (Test-LlamaGpuBackend) { 
+            $ok = $true 
+            New-Item -ItemType File -Path $marker -Force | Out-Null
+            Write-Host "  [ok] Engine installed (GPU-accelerated, CUDA ${ver})"
+            break # Exit the loop, we found a working wheel!
+        } else {
+            Write-Host "       CUDA ${ver} wheel failed validation - trying next..."
+            Invoke-Native { & $venvPy -m pip uninstall --yes llama_cpp_python 2>&1 | Out-Null }
+        }
+    }
+}
+2. Why this is the "Accessible" way
+No Toolkits: The user still doesn't need to install CUDA Toolkit, CMake, or MSVC.
+Automatic Discovery: Instead of the developer guessing which version works for a 5080, the script asks the hardware: "Does this binary work? No? How about this one?"
+Blackwell Compatibility: Newer GPUs often work with slightly older CUDA wheels (12.1 or 12.2) if the 12.4 one has a bug or a mismatch in the prebuilt binary.
+3. Addressing the "Source Build" concern
+If you want to follow the creator's philosophy, you should remove the source build block entirely.
+
+Action: Delete the if (-not $ok) { ... $hasMsvc ... } block.
+
+If the probe fails and the CPU wheel fails, the script should simply stop and tell the user:
+
+"No compatible prebuilt AI engine found for your system. Please ensure your NVIDIA drivers are up to date and try again."
+
+This is better than installing a CPU-only version from source that the user will think is "broken" because it's slow.
+
+Summary of Changes to make now:
+Change $llamaCudaVersion to an array: @("124", "122", "121").
+Wrap the CUDA install in a foreach loop that calls Test-LlamaGpuBackend.
+Delete the Source Build block to prevent "silent" CPU fallbacks.
+Keep Python 3.12.
+This transforms the script from a "Guess and Fail" approach to a "Search and Verify" approach.
+
+
+
+
+
+
+
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project> powershell -ExecutionPolicy Bypass -File setup.ps1
+
+  Fortis - Cybersecurity Advisor : setup
+
+  ----------------------------------------
+
+  [ok] Python 3.12.0
+
+  [..] Creating virtual environment (one-time)...
+
+  [ok] NVIDIA GPU detected
+
+  [..] Installing CUDA-enabled PyTorch for accelerated GPU operations...
+
+  [..] Installing dependencies (first run only, ~5 min)...
+
+
+
+...
+
+
+
+
+
+  [ok] Dependencies installed
+
+  [..] Installing the local AI engine (llama.cpp, ~200 MB)...
+
+       NVIDIA GPU detected...
+
+       Trying CUDA wheel version 124...
+
+       CUDA 124 wheel failed validation - cleaning up and trying next...
+
+       Trying CUDA wheel version 122...
+
+       CUDA 122 wheel failed validation - cleaning up and trying next...
+
+       Trying CUDA wheel version 121...
+
+       CUDA 121 wheel failed validation - cleaning up and trying next...
+
+       Trying the prebuilt CPU wheel...
+
+       CPU wheel unavailable - cleaning up...
+
+        Unable to use prebuilt wheel.
+
+  Press Enter to exit:
+
+
+
+No cigar here after running @setup.ps1 with venv cleared etc. What else could it be? is there another item, are there any files you may want to see in the repo to help, review any you would like or I can share specifics...
+
+
+
+fortis/
+
+├── setup.ps1 / setup.sh       # one-command setup + launch
+
+├── core/                      # RAG backend (lib): ingestion, Chroma, RAG,
+
+│   │                          # map-reduce analysis, report renderers,
+
+│   │                          # report intent, engagement/chat store
+
+│   ├── frameworks/            # NIST/OWASP/CIS/… seed corpus + PDF loader
+
+│   └── reports/               # docx/pptx/pdf renderers + schema
+
+├── engine/                    # llama.cpp runtime, GGUF tiers, hw detection
+
+├── server/                    # FastAPI app, UI API, static chat UI
+
+├── desktop/app.py             # pywebview launcher
+
+├── desktop/tests/             # offline integration suite (no GPU/network)
+
+├── training/                  # workshop guides + lab docs
+
+└── openwebui/                 # Open WebUI container (optional chat UI)
+
+```
+
+1 context item
+This is a fascinating and frustrating edge case. You have a Blackwell (RTX 5080) card, which is the newest architecture on the planet.
+
+The fact that every single CUDA wheel (12.4, 12.2, 12.1) failed validation and even the CPU wheel failed is the smoking gun.
+
+The "Aha!" Moment: Why the CPU wheel failed too
+If the CPU wheel (which has zero dependencies on NVIDIA) also failed validation, the problem is not CUDA. The problem is that llama-cpp-python is failing to import or initialize entirely on your specific Python 3.12.0 installation.
+
+The most likely culprit: Python 3.12.0 (The "Zero" version). Python 3.12.0 was the very first release of the 3.12 series. It had several binary compatibility issues that were fixed in 3.12.1, 3.12.2, etc. Many wheels are compiled against 3.12.x (later versions) and can fail on 3.12.0.
+
+1. The Immediate Fix (The "Low Hanging Fruit")
+Update Python from 3.12.0 to 3.12.7 (or the latest 3.12.x). Do not use the .0 release of any major Python version for AI work.
+
+Uninstall Python 3.12.0.
+Install Python 3.12.7.
+Clear .venv and run 
+setup.ps1
+.
+2. The "Deep Dive" Debugging (If Python update fails)
+If updating Python doesn't work, we need to stop guessing and see the actual error. Your 
+setup.ps1
+ uses Out-Null and Invoke-Native, which hides the error message that tells us why it failed.
+
+I want to see the raw output of the failure. Please run this exact command in your terminal (with your .venv active) and tell me the output:
+
+
+Apply
+.\.venv\Scripts\python.exe -c "import llama_cpp; llama_cpp.llama_backend_init(); print('Backend Init OK'); print(f'GPU Support: {llama_cpp.llama_supports_gpu_offload()}')"
+What this will tell us:
+
+If it says ModuleNotFoundError: The wheel didn't actually install.
+If it says ImportError: DLL load failed: You are missing a C++ Redistributable or there is a version mismatch between the wheel and your Python.
+If it says Backend Init OK but GPU Support: False: The wheel is working, but it doesn't recognize the RTX 5080.
+3. Review of the Repo Structure
+Looking at your file tree, I suspect there might be a conflict in how engine/hardware.py is detecting your system versus how llama-cpp-python sees it.
+
+I would like to review:
+
+engine/hardware.py: To see how 
+can_use_cuda()
+ and 
+detect()
+ are implemented.
+requirements-dev.txt
+: To see if any other package is forcing a specific version of numpy or torch that is conflicting with the llama-cpp wheels.
+Summary of Action Plan
+Upgrade Python 3.12.0 $\rightarrow$ 3.12.7. (High probability of fix).
+Run the manual one-liner command above to capture the raw error.
+Share engine/hardware.py and 
+requirements-dev.txt
+ if the above two don't solve it.
+My bet: It's the Python 3.12.0 binary incompatibility. The CPU wheel failing is the biggest clue.
+
+
+
+
+
+
+Installed 3.12.10 - stable and windows install available, then deleted venv and appdata for fortis, then reran the script...
+
+
+
+
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project> powershell -ExecutionPolicy Bypass -File setup.ps1
+
+  Fortis - Cybersecurity Advisor : setup
+
+  ----------------------------------------
+
+  [ok] Python 3.12.10
+
+  [..] Creating virtual environment (one-time)...
+
+  [ok] NVIDIA GPU detected
+
+  [..] Installing CUDA-enabled PyTorch for accelerated GPU operations...
+
+  [..] Installing dependencies (first run only, ~5 min)...
+
+
+
+...
+
+
+
+  [ok] Dependencies installed
+
+  [..] Installing the local AI engine (llama.cpp, ~200 MB)...
+
+       NVIDIA GPU detected...
+
+       Trying CUDA wheel version 124...
+
+       CUDA 124 wheel failed validation - cleaning up and trying next...
+
+       Trying CUDA wheel version 122...
+
+       CUDA 122 wheel failed validation - cleaning up and trying next...
+
+       Trying CUDA wheel version 121...
+
+       CUDA 121 wheel failed validation - cleaning up and trying next...
+
+       Trying the prebuilt CPU wheel...
+
+       CPU wheel unavailable - cleaning up...
+
+        Unable to use prebuilt wheel.
+
+  Press Enter to exit:
+
+This is now officially a "mystery" that requires raw data. We have eliminated Python versioning (3.12.10 is perfect) and we have tried every major CUDA wheel.
+
+The fact that the CPU wheel is also failing validation is the most important piece of information. The CPU wheel has no CUDA dependencies; it is a simple C++ binary. If it fails, it means the llama-cpp-python package is either not installing correctly or is crashing on import.
+
+We must stop using the setup script for a moment and see the actual error message.
+
+Step 1: The "Truth" Command
+Please run this exact sequence in your terminal. I have removed all the "silencing" (Out-Null) so we can see the actual crash.
+
+
+Apply
+# 1. Activate the venv
+.\.venv\Scripts\activate
+
+# 2. Force install the CPU wheel (the most basic version)
+pip install --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+# 3. Try to import it and initialize it
+python -c "import llama_cpp; llama_cpp.llama_backend_init(); print('SUCCESS')"
+Please paste the EXACT output of that last command.
+
+If it fails, it will give us a Traceback or a DLL load failed error. That error is the only way to know if you are missing a system dependency (like the Microsoft Visual C++ Redistributable) or if there is a deeper binary conflict.
+
+Step 2: The "Missing Link" Theory
+Since you are on a very new machine (RTX 5080 / Ultra 7 CPU), there is a high chance that the Microsoft Visual C++ Redistributable is missing or outdated.
+
+llama-cpp-python is a wrapper around C++ code. If the system is missing the msvcp140.dll or vcruntime140.dll, the Python import will fail with a generic "DLL load failed" error, which your 
+setup.ps1
+ interprets as "Validation Failed."
+
+While you run the command in Step 1, please also check: Do you have the "Microsoft Visual C++ Redistributable for Visual Studio 2015, 2017, 2019, and 2022" installed? (Check "Add or Remove Programs"). If not, that is almost certainly the cause.
+
+Step 3: File Review
+To help me look for other clues, please provide the contents of:
+
+requirements-dev.txt
+ (I want to see if any other library is forcing a version of numpy that is too new/old for the wheels).
+engine/hardware.py (I want to see if the 
+can_use_cuda
+ logic is interfering with the setup).
+Summary:
+
+Run the Truth Command $\rightarrow$ Paste output.
+Check VC++ Redistributable installation.
+Share 
+requirements-dev.txt
+ and engine/hardware.py.
+
+
+
+
+
+1)
+
+
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project> # 1. Activate the venv
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project> .\.venv\Scripts\activate
+
+.\.venv\Scripts\activate : File C:\Users\rbenson1\Documents\repos\fortis-enhancement-project\.venv\Scripts\Activate.ps1 cannot be
+
+loaded because running scripts is disabled on this system. For more information, see about_Execution_Policies at
+
+https:/go.microsoft.com/fwlink/?LinkID=135170.
+
+At line:1 char:1
+
++ .\.venv\Scripts\activate
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : SecurityError: (:) [], PSSecurityException
+
+    + FullyQualifiedErrorId : UnauthorizedAccess
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project>
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project> # 2. Force install the CPU wheel (the most basic version)
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project> pip install --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+Looking in indexes: https://pypi.org/simple, https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+Collecting llama-cpp-python
+
+  Downloading https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38/llama_cpp_python-0.3.38-py3-none-win_amd64.whl (9.7 MB)
+
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.7/9.7 MB 26.4 MB/s eta 0:00:00
+
+Collecting typing-extensions>=4.5.0 (from llama-cpp-python)
+
+  Using cached typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+
+Collecting numpy>=1.20.0 (from llama-cpp-python)
+
+  Using cached numpy-2.5.5-cp312-cp312-win_amd64.whl.metadata (6.6 kB)
+
+Collecting diskcache>=5.6.1 (from llama-cpp-python)
+
+  Using cached diskcache-5.6.4-py3-none-any.whl.metadata (20 kB)
+
+Collecting jinja2>=2.11.3 (from llama-cpp-python)
+
+  Using cached jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+
+Collecting MarkupSafe>=2.0 (from jinja2>=2.11.3->llama-cpp-python)
+
+  Using cached markupsafe-3.0.4-cp312-cp312-win_amd64.whl.metadata (2.8 kB)
+
+Using cached diskcache-5.6.4-py3-none-any.whl (45 kB)
+
+Using cached jinja2-3.1.6-py3-none-any.whl (134 kB)
+
+Using cached numpy-2.5.5-cp312-cp312-win_amd64.whl (12.6 MB)
+
+Using cached typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+
+Using cached markupsafe-3.0.4-cp312-cp312-win_amd64.whl (14 kB)
+
+Installing collected packages: typing-extensions, numpy, MarkupSafe, diskcache, jinja2, llama-cpp-python
+
+Successfully installed MarkupSafe-3.0.4 diskcache-5.6.4 jinja2-3.1.6 llama-cpp-python-0.3.38 numpy-2.5.5 typing-extensions-4.16.0
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+
+[notice] To update, run: python.exe -m pip install --upgrade pip
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project>
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project> # 3. Try to import it and initialize it
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project> python -c "import llama_cpp; llama_cpp.llama_backend_init(); print('SUCCESS')"
+
+Traceback (most recent call last):
+
+  File "<string>", line 1, in <module>
+
+OSError: [WinError -1073741795] Windows Error 0xc000001d
+
+PS C:\Users\rbenson1\Documents\repos\fortis-enhancement-project>
+
+
+
+
+
+
+
+2) Have Microsoft Visual C++ v14 redistributable (x64) - 14.51.36247
+
+
+
+3 @requirements-dev.txt @hardware.py @hardware.py 
+
+2 context items
+We have finally found the "smoking gun."
+
+The error OSError: [WinError -1073741795] Windows Error 0xc000001d is a very specific Windows system error.
+
+0xc000001d means STATUS_ILLEGAL_INSTRUCTION.
+
+What this means in plain English:
+Your CPU (the Intel Core Ultra 7 265) is trying to execute a piece of machine code in the llama-cpp binary that it does not understand. This happens when a binary is compiled using AVX-512 or certain AVX2 instructions that are either disabled in the BIOS or not supported by the specific way the binary was compiled for Windows.
+
+Because the CPU wheel (the most basic version) is throwing an "Illegal Instruction" error, it explains why every single CUDA wheel also failed—they all share the same base C++ core.
+
+Why is this happening on a brand new Ultra 7?
+The Intel Core Ultra (Meteor Lake/Lunar Lake) series has a complex architecture with "Performance" cores and "Efficiency" cores. Some AI binaries are compiled with instructions that only the P-cores support, or they use AVX-512 (which Intel has been toggling on/off in recent generations). If the binary tries to run an AVX-512 instruction on a core that doesn't support it, Windows kills the process immediately with 0xc000001d.
+
+How to Fix This
+Since we cannot change the prebuilt wheels (they are provided by the community), we have two options. One is "The Clean Way" and one is "The Workaround."
+
+Option 1: The "Clean Way" (Source Build - Now Mandatory)
+I know you wanted to avoid source builds, but your specific CPU architecture is incompatible with the prebuilt binaries.
+
+When you build from source on your machine, the compiler (MSVC) looks at your CPU and says, "Okay, this is an Ultra 7, I will only use instructions that this specific chip supports." This creates a binary that is guaranteed to work on your hardware.
+
+To do this without making it hard for others:
+
+Keep the 
+setup.ps1
+ as it is for the general public.
+For your specific machine, you must install the CUDA Toolkit and build from source.
+Option 2: The "Workaround" (Check BIOS/Environment)
+Before giving up on wheels, try these two things:
+
+BIOS Check: Ensure "AVX-512" or "Advanced Vector Extensions" are not explicitly disabled in your BIOS.
+The "Numpy" Conflict: I noticed in your logs that pip installed numpy-2.5.5. llama-cpp-python is notoriously sensitive to Numpy 2.0+. Try running this to see if it's a Numpy conflict:
+
+Apply
+pip install "numpy<2.0.0"
+python -c "import llama_cpp; llama_cpp.llama_backend_init(); print('SUCCESS')"
+Final Verdict
+If the Numpy downgrade doesn't work, you are facing a Hardware-Binary Mismatch.
+
+The prebuilt wheels are compiled for a "generic" x64 Windows target. Your Ultra 7 is "too new" or "too different" for those generic instructions.
+
+The only way to get this running on your specific hardware is to compile the binary on that hardware. This is the only way to ensure the instructions match the CPU's capabilities. I recommend installing the CUDA Toolkit and using the "CUDA Source Build" logic I provided in the previous response.
 
 
 Compact conversation
