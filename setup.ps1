@@ -34,7 +34,7 @@ $py = $null
 foreach ($c in @("python", "py")) {
     try {
         $v = & $c --version 2>$null
-        if ($v -match "Python 3\.(1[1-4]\.") { $py = $c; break }
+        if ($v -match "Python 3\.(1[1-4])\.") { $py = $c; break }
     } catch {}
 }
 if (-not $py) {
