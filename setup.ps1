@@ -29,18 +29,17 @@ Write-Host "  Fortis - Cybersecurity Advisor : setup" -ForegroundColor Cyan
 Write-Host "  ----------------------------------------" -ForegroundColor DarkGray
 
 
-# 1. Python check (that a version above 3.10 is available)
-# TODO, currently allows 3.9 in check, should require 3.10+
+# 1. Python check (that a version above 3.11 is available - required for matplotlib 3.11.2)
 $py = $null
 foreach ($c in @("python", "py")) {
     try {
         $v = & $c --version 2>$null
-        if ($v -match "Python 3\.(1[0-4]|[0-9])") { $py = $c; break }
+        if ($v -match "Python 3\.(1[1-4]\.") { $py = $c; break }
     } catch {}
 }
 if (-not $py) {
     Write-Host ""
-    Write-Host "  [X] Python 3.10+ not found." -ForegroundColor Red
+    Write-Host "  [X] Python 3.11+ not found." -ForegroundColor Red
     Write-Host "      Install it from https://www.python.org/downloads/" -ForegroundColor Yellow
     Write-Host "      IMPORTANT: tick 'Add python.exe to PATH' in the installer." -ForegroundColor Yellow
     Read-Host "  Press Enter to exit"
