@@ -20,7 +20,7 @@ function Test-LlamaGpuBackend {
     $firstTest = "import llama_cpp, sys; llama_cpp.llama_backend_init(); "
     $secondTest = "sys.exit(0 if llama_cpp.llama_supports_gpu_offload() else 1)"
 
-    Invoke-Native { & $venvPy -c "$firstTest $secondTest" 2>&1 } | Out-Null
+    Invoke-Native { & $venvPy -c "$firstTest $secondTest" 2>&1 } | Out-Host
     return ($LASTEXITCODE -eq 0)
 }
 
