@@ -140,10 +140,10 @@ if ($hasNvidia) {
     }
 }
 
-# Stepp 5B - trying the CPU wheel (if the GPU was not validated)
+# Step 5B - trying the CPU wheel (if the GPU was not validated)
 if (-not $ok) {
     Write-Host "       Trying the prebuilt CPU wheel..."
-    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 }
+    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 }
     # TODO if any existing version is installed, this may be satisfied (e.g. if a CPU version is installed, but a GPU is available, the GPU may not work
     # TODO - remove --force-reinstall and add proper check logic later
 
