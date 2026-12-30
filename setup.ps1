@@ -11,7 +11,7 @@ function Invoke-Native {
 
 # Checks if llama.cpp can load without error (any build, CPU or GPU)
 function Test-LlamaBackend {
-    Invoke-Native { & $venvPy -c "import llama_cpp; llama_cpp.llama_backend_init()" 2>&1 } | Out-Null
+    Invoke-Native { & $venvPy -c "import llama_cpp; llama_cpp.llama_backend_init()" 2>&1 } | Out-Host #ensuring error are output
     return ($LASTEXITCODE -eq 0)
 }
 
@@ -83,7 +83,7 @@ if (-not $hasNvidia) {
 if ($hasNvidia) {
 
     # This sets a list of most likely functional CUDA wheel versions & a stable pytorch version (TODO - check that a torch version is needed)
-    $llamaCudaVersions = @("124","122","121")
+    $llamaCudaVersions = @("130","124","122","121") # adding more versions - can add more later?? TODO
     $torchCudaVersion = "122"
 
     Write-Host "  [..] Installing CUDA-enabled PyTorch for accelerated GPU operations..."
@@ -110,9 +110,13 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "  [ok] Dependencies present"
 }
 
+# Creating a temporary constraints file to prevent ResolutionImpossible errors (so pip uses versions compatible with the prebuilt wheels)
+$constraintsFile = Join-Path $PSScriptRoot "constraints.txt"
+"numpy<2.0.0`ntyping-extensions<4.12.0" | Out-File -FilePath $constraintsFile -Encoding utf8
 
 # 5. llama-cpp-python installation: uses a prebuilt CUDA wheel if an NVIDIA GPU is present, else uses the prebuilt CPU wheel (only attempts to build from source as a last resort as this needs MSVC/CMake which cannot be assumed)
 $marker = Join-Path $PSScriptRoot ".llama-cuda-ok"
+Remove-Item $marker -Force -ErrorAction SilentlyContinue ## clearing the marker after cuda is confirmed as working.
 Write-Host "  [..] Installing the local AI engine (llama.cpp, ~200 MB)..."
 $ok = $false
 
@@ -124,8 +128,13 @@ if ($hasNvidia) {
         $cudaUrl = "https://abetlen.github.io/llama-cpp-python/whl/cu${cudaVersion}"
         Write-Host "       Trying CUDA wheel version ${cudaVersion}..."
         
-        Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url $cudaUrl 2>&1 }
+        #TODO is this the best version to pin? Is pinning the right choice when attempting to make it widely accessible.
+        Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python==0.3.38 -c $constraintsFile --index-url $cudaUrl 2>&1 } #Pinning version and using constraints file
         # TODO - remove --force-reinstall and add proper check logic before install later
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "       pip could not install the CUDA version cu${cudaVersion} wheel" -ForegroundColor Yellow # adding logging for if CUDA is incompatible
+            continue
+        }
 
         if (Test-LlamaGpuBackend) { 
             $ok = $true 
@@ -143,7 +152,8 @@ if ($hasNvidia) {
 # Step 5B - trying the CPU wheel (if the GPU was not validated)
 if (-not $ok) {
     Write-Host "       Trying the prebuilt CPU wheel..."
-    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 }
+    #TODO is this the best version to pin? Is pinning the right choice when attempting to make it widely accessible.
+    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python==0.3.38 -c $constraintsFile --index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 } #Pinning version and using constraints file
     # TODO if any existing version is installed, this may be satisfied (e.g. if a CPU version is installed, but a GPU is available, the GPU may not work
     # TODO - remove --force-reinstall and add proper check logic later
 
@@ -211,3 +221,6 @@ Write-Host "  Setup complete. Starting Fortis..." -ForegroundColor Green
 Write-Host "  (First chat message downloads the AI model - about 3.4 GB, one time.)"
 Write-Host ""
 & $venvPy desktop\app.py
+
+
+if (Test-Path $constraintsFile) { Remove-Item $constraintsFile } # clearing costraionts file after it has been used

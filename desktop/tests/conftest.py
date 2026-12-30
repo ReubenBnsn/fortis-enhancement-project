@@ -26,6 +26,7 @@ import tempfile
 _tmp = tempfile.mkdtemp(prefix="fortis-test-")
 
 os.environ["EMBEDDING_BACKEND"] = "hash-stub"
+os.environ["FORTIS_DATA_DIR"] = os.path.join(_tmp, "data") #  stops failure on first run
 os.environ["DB_PATH"] = os.path.join(_tmp, "engagements.sqlite3")
 os.environ["CHROMA_PERSIST_DIR"] = os.path.join(_tmp, "chroma")
 os.environ["UPLOAD_DIR"] = os.path.join(_tmp, "uploads")
@@ -37,3 +38,7 @@ os.environ["RAG_LEVEL"] = "standard"
 os.environ["RERANK_BACKEND"] = "none"
 
 import pytest  # noqa: E402
+@pytest.fixture(autouse=True)
+def _pretend_model_loaded(monkeypatch):
+  monkeypatch.setattr("core.report_intent.is_stub_backend", lambda: False)
+  monkeypatch.setattr("server.orchestration.is_stub_backend", lambda: False)
