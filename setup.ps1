@@ -9,10 +9,18 @@ function Invoke-Native {
     try { & $Command } finally { $ErrorActionPreference = $prev }
 }
 
+# Checks if llama.cpp can load without error (any build, CPU or GPU)
+function Test-LlamaBackend {
+    Invoke-Native { & $venvPy -c "import llama_cpp; llama_cpp.llama_backend_init()" 2>&1 } | Out-Host #ensuring error are output
+    return ($LASTEXITCODE -eq 0)
+}
+
+# Checks if llama.cpp can load AND offload to a GPU, without error (initialises the backend without loading full model)
 function Test-LlamaGpuBackend {
-    # Attempt to initialize the backend without loading a full model, so the 0xc000001d error can be caught before the app starts.
-    $testCmd = "import llama_cpp; llama_cpp.llama_backend_init()"
-    Invoke-Native { & $venvPy -c "$testCmd" 2>&1 } | Out-Null
+    $firstTest = "import llama_cpp, sys; llama_cpp.llama_backend_init(); "
+    $secondTest = "sys.exit(0 if llama_cpp.llama_supports_gpu_offload() else 1)"
+
+    Invoke-Native { & $venvPy -c "$firstTest $secondTest" 2>&1 } | Out-Host
     return ($LASTEXITCODE -eq 0)
 }
 
@@ -20,23 +28,25 @@ Write-Host ""
 Write-Host "  Fortis - Cybersecurity Advisor : setup" -ForegroundColor Cyan
 Write-Host "  ----------------------------------------" -ForegroundColor DarkGray
 
-# 1. Python check (that a version above 3.10 is available)
+
+# 1. Python check (that a version above 3.11 is available - required for matplotlib 3.11.2)
 $py = $null
 foreach ($c in @("python", "py")) {
     try {
         $v = & $c --version 2>$null
-        if ($v -match "Python 3\.(1[0-4]|[0-9])") { $py = $c; break } #TODO this allows 3.9 - is 3.9 okay? check details in readme etc.
+        if ($v -match "Python 3\.(1[1-4])\.") { $py = $c; break }
     } catch {}
 }
 if (-not $py) {
     Write-Host ""
-    Write-Host "  [X] Python 3.10+ not found." -ForegroundColor Red
+    Write-Host "  [X] Python 3.11+ not found." -ForegroundColor Red
     Write-Host "      Install it from https://www.python.org/downloads/" -ForegroundColor Yellow
     Write-Host "      IMPORTANT: tick 'Add python.exe to PATH' in the installer." -ForegroundColor Yellow
     Read-Host "  Press Enter to exit"
     exit 1
 }
 Write-Host "  [ok] $(& $py --version)"
+
 
 # 2. Virtual environment (venv) creation
 Set-Location $PSScriptRoot
@@ -69,35 +79,18 @@ if (-not $hasNvidia) {
     Write-Host "  [..] No NVIDIA GPU detected - CPU backend will be used instead"
 }
 
-# if ($LASTEXITCODE -ne 0) {
-#     try {
-#         $smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
-#         if ($smi) { & nvidia-smi -L | Out-Null; if ($LASTEXITCODE -eq 0) { $hasNvidia = $true } }
-#     } catch {}
-# }
-
     # This detect the current CUDA version from 'nvidia-smi' output
 if ($hasNvidia) {
 
-    $llamaCudaVersion = "124" # This sets the default llama version (to the previous hardcoded version 12.4)
-    $torchCudaVersion = "122" # This sets the default torch version (to a working hardcoded version 12.2)
+    # This sets a list of most likely functional CUDA wheel versions & a stable pytorch version (TODO - check that a torch version is needed)
+    $llamaCudaVersions = @("130","124","122","121") # adding more versions - can add more later?? TODO
+    $torchCudaVersion = "122"
 
-
-    # if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
-    #     $smiOut = & nvidia-smi | Out-String
-
-    #     if ($smiOut -match "CUDA Version: (\d+)\.(\d+)") {
-    #         $majorVersion = $matches[1]
-    #         $minorVersion = $matches[2]
-    #         $llamaCudaVersion = "${majorVersion}${minorVersion}" # full version, e.g. 121 or 126
-    #     }
-
-        # Write-Host "  [..] Installing CUDA-enabled PyTorch for accelerated GPU operations..."
-        # This uses the detected $llamaCudaVersion (12.4 by default) to pick the torch index
-        $torchIndex = "https://download.pytorch.org/whl/cu${torchCudaVersion}"
-        & $venvPy -m pip install --disable-pip-version-check --quiet torch --extra-index-url $torchIndex
-    # }
+    Write-Host "  [..] Installing CUDA-enabled PyTorch for accelerated GPU operations..."
+    $torchIndex = "https://download.pytorch.org/whl/cu${torchCudaVersion}"
+    & $venvPy -m pip install --disable-pip-version-check --quiet torch --extra-index-url $torchIndex
 }
+
 
 # 4. dependencies (skipped when already present)
 $probe = Invoke-Native { & $venvPy -c "import fastapi, chromadb, fitz, docx, pptx, openpyxl, reportlab, huggingface_hub, uvicorn, multipart, rank_bm25, matplotlib, webview, pytest" 2>$null }
@@ -117,78 +110,99 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "  [ok] Dependencies present"
 }
 
-# 5. llama-cpp-python: uses a prebuilt CUDA wheel if an NVIDIA GPU is present, else uses the prebuilt CPU wheel (only attempts to build from source as a last resort as this needs MSVC/CMake which cannot be assumed)
+# Creating a temporary constraints file to prevent ResolutionImpossible errors (so pip uses versions compatible with the prebuilt wheels)
+$constraintsFile = Join-Path $PSScriptRoot "constraints.txt"
+"numpy<2.0.0`ntyping-extensions<4.12.0" | Out-File -FilePath $constraintsFile -Encoding utf8
+
+# 5. llama-cpp-python installation: uses a prebuilt CUDA wheel if an NVIDIA GPU is present, else uses the prebuilt CPU wheel (only attempts to build from source as a last resort as this needs MSVC/CMake which cannot be assumed)
 $marker = Join-Path $PSScriptRoot ".llama-cuda-ok"
+Remove-Item $marker -Force -ErrorAction SilentlyContinue ## clearing the marker after cuda is confirmed as working.
 Write-Host "  [..] Installing the local AI engine (llama.cpp, ~200 MB)..."
 $ok = $false
 
+# Step 5A - keeping GPU build (if it works), otherwise, trying the CUDA Wheel
 if ($hasNvidia) {
-    $cudaUrl = "https://abetlen.github.io/llama-cpp-python/whl/cu${llamaCudaVersion}"
+    Write-Host "       NVIDIA GPU detected..."
+    
+    foreach ($cudaVersion in $llamaCudaVersions) {
+        $cudaUrl = "https://abetlen.github.io/llama-cpp-python/whl/cu${cudaVersion}"
+        Write-Host "       Trying CUDA wheel version ${cudaVersion}..."
+        
+        #TODO is this the best version to pin? Is pinning the right choice when attempting to make it widely accessible.
+        Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: "llama-cpp-python>=0.2.90,<0.3.37" --extra-index-url $cudaUrl 2>&1 } #Pinning min version
+        # TODO - remove --force-reinstall and add proper check logic before install later
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "       pip could not install the CUDA version cu${cudaVersion} wheel" -ForegroundColor Yellow # adding logging for if CUDA is incompatible
+            continue
+        }
 
-    Write-Host "       NVIDIA GPU detected - trying the CUDA wheel first..."
-    & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url $cudaUrl 2>&1
-        # TODO - remove --force-reinstall and add proper check logic later
+        if (Test-LlamaGpuBackend) { 
+            $ok = $true 
+            New-Item -ItemType File -Path $marker -Force | Out-Null
+            Write-Host "  [ok] Engine installed (GPU-accelerated, CUDA version ${cudaVersion})"
+            break # Exiting the loop as the CUDA wheel version works
 
-    if (Test-LlamaGpuBackend) { 
-        $ok = $true 
-        New-Item -ItemType File -Path $marker -Force | Out-Null
-        Write-Host "  [ok] Engine installed (GPU-accelerated)"
-    } else {
-        Write-Host "       CUDA wheel failed to install or import - cleaning up and trying the CPU wheel..."
-        Invoke-Native { & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>&1 | Out-Null }
-        $LASTEXITCODE = 0
+        } else {
+            Write-Host "       CUDA ${cudaVersion} wheel failed validation - cleaning up and trying next..."
+            Invoke-Native { & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>&1 | Out-Null }
+        }
     }
 }
+
+# Step 5B - trying the CPU wheel (if the GPU was not validated)
 if (-not $ok) {
-    Write-Host "       Trying the prebuilt CPU wheel (llama.cpp CPU index)..."
-    & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1
+    Write-Host "       Trying the prebuilt CPU wheel..."
+    #TODO is this the best version to pin? Is pinning the right choice when attempting to make it widely accessible.
+    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: "llama-cpp-python>=0.2.90,<0.3.37" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 } # variable pinning versio
     # TODO if any existing version is installed, this may be satisfied (e.g. if a CPU version is installed, but a GPU is available, the GPU may not work
     # TODO - remove --force-reinstall and add proper check logic later
 
-    if ((Test-LlamaGpuBackend)) { 
+    if ((Test-LlamaBackend)) { 
         $ok = $true
         Write-Host "  [ok] Engine installed (CPU)"
     } else {
-        Write-Host "       CPU wheel unavailable - cleaning up and trying PyPI (may build from source)..."
+        Write-Host "       CPU wheel unavailable - cleaning up..."
         Invoke-Native { & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>&1 | Out-Null }
-        $LASTEXITCODE = 0
     }
-}
-if (-not $ok) {
-    $hasMsvc = $false
-    try {
-        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-        if (Test-Path $vswhere) {
-            $vs = Invoke-Native { & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null }
-            if ($vs) { $hasMsvc = $true }
-        }
-        if (-not $hasMsvc -and (Get-Command cl.exe -ErrorAction SilentlyContinue)) { $hasMsvc = $true }
-    } catch {}
-    if ($hasMsvc) {
-        Write-Host "       No prebuilt wheel - compiling from source with the detected MSVC toolchain (needs CMake+nmake)..."
-        & $venvPy -m pip install --disable-pip-version-check --quiet llama-cpp-python 2>&1
-        if ((Test-LlamaGpuBackend)) { $ok = $true }
-    }
-    if ($ok) {
-        Write-Host "  [ok] Engine installed (CPU, built from source)"
-    } else {
-        Write-Host "  [X] No prebuilt llama-cpp-python wheel for $(& $py --version) on this system." -ForegroundColor Red
-        Write-Host "      Options:" -ForegroundColor Yellow
-        Write-Host "        1. Install Python 3.13 (has prebuilt wheels) and rerun setup." -ForegroundColor Yellow
-        Write-Host "        2. Install Visual Studio Build Tools (Desktop development with C++) and rerun." -ForegroundColor Yellow
-        Write-Host "        3. Use the community Windows wheel collection (cp314) from: llama-cpp-wheels on Hugging Face." -ForegroundColor Yellow
-        Read-Host "  Press Enter to exit"
-        exit 1
-    }
-} else {
-    Write-Host "  [ok] AI engine present"
-    if (-not (Test-Path $marker)) { New-Item -ItemType File -Path $marker -Force | Out-Null }
 }
 
-    # if (Test-Path "$venvPy") {
-    #     Invoke-Native { & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>&1 | Out-Null }
-    #     $LASTEXITCODE = 0
-    # }
+#TODO below may just for troubleshooting, review later.
+if (-not $ok) {
+    Write-Host "        Unable to use prebuilt wheel." -ForegroundColor Yellow
+        Read-Host "  Press Enter to exit"
+        exit 1
+}
+
+# Step 5C - Builds from source as a last resort (CPU Build)
+# TODO - review the following, is a source build something wanted at all?
+# if (-not $ok) {
+#     $hasMsvc = $false
+#     try {
+#         $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+#         if (Test-Path $vswhere) {
+#             $vs = Invoke-Native { & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null }
+#             if ($vs) { $hasMsvc = $true }
+#         }
+#         if (-not $hasMsvc -and (Get-Command cl.exe -ErrorAction SilentlyContinue)) { $hasMsvc = $true }
+#     } catch {}
+#     if ($hasMsvc) {
+#         Write-Host "       No prebuilt wheel - compiling from source with the detected MSVC toolchain (needs CMake+nmake)..."
+#         Invoke-Native {& $venvPy -m pip install --disable-pip-version-check --quiet llama-cpp-python 2>&1 }
+#         if ((Test-LlamaBackend)) { $ok = $true }
+#     }
+#     if ($ok) {
+#         Write-Host "  [ok] Engine installed (CPU, built from source)"
+#     } else {
+#         Write-Host "  [X] No prebuilt llama-cpp-python wheel for $(& $py --version) on this system." -ForegroundColor Red
+#         Write-Host "      Options:" -ForegroundColor Yellow
+#         Write-Host "        1. Install Python 3.13 (has prebuilt wheels) and rerun setup." -ForegroundColor Yellow
+#         Write-Host "        2. Install Visual Studio Build Tools (Desktop development with C++) and rerun." -ForegroundColor Yellow
+#         Write-Host "        3. Use the community Windows wheel collection (cp314) from: llama-cpp-wheels on Hugging Face." -ForegroundColor Yellow
+#         Read-Host "  Press Enter to exit"
+#         exit 1
+#     }
+# }
+
 
 # 5. offline self-test (fast, no model download)
 Write-Host "  [..] Running offline sanity tests..."
