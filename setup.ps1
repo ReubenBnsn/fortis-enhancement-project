@@ -120,7 +120,7 @@ Remove-Item $marker -Force -ErrorAction SilentlyContinue ## clearing the marker 
 Write-Host "  [..] Installing the local AI engine (llama.cpp, ~200 MB)..."
 $ok = $false
 
-# Step 5A - trying the CUDA Wheel
+# Step 5A - keeping GPU build (if it works), otherwise, trying the CUDA Wheel
 if ($hasNvidia) {
     Write-Host "       NVIDIA GPU detected..."
     
@@ -129,7 +129,7 @@ if ($hasNvidia) {
         Write-Host "       Trying CUDA wheel version ${cudaVersion}..."
         
         #TODO is this the best version to pin? Is pinning the right choice when attempting to make it widely accessible.
-        Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python>=0.2.90 -c $constraintsFile --index-url $cudaUrl 2>&1 } #Pinning version and using constraints file
+        Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python>=0.2.90 --extra-index-url $cudaUrl 2>&1 } #Pinning min version
         # TODO - remove --force-reinstall and add proper check logic before install later
         if ($LASTEXITCODE -ne 0) {
             Write-Host "       pip could not install the CUDA version cu${cudaVersion} wheel" -ForegroundColor Yellow # adding logging for if CUDA is incompatible
@@ -153,7 +153,7 @@ if ($hasNvidia) {
 if (-not $ok) {
     Write-Host "       Trying the prebuilt CPU wheel..."
     #TODO is this the best version to pin? Is pinning the right choice when attempting to make it widely accessible.
-    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python>=0.2.90 -c $constraintsFile --index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 } #Pinning version and using constraints file
+    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: llama-cpp-python>=0.2.90 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 } # variable pinning versio
     # TODO if any existing version is installed, this may be satisfied (e.g. if a CPU version is installed, but a GPU is available, the GPU may not work
     # TODO - remove --force-reinstall and add proper check logic later
 
@@ -221,6 +221,3 @@ Write-Host "  Setup complete. Starting Fortis..." -ForegroundColor Green
 Write-Host "  (First chat message downloads the AI model - about 3.4 GB, one time.)"
 Write-Host ""
 & $venvPy desktop\app.py
-
-
-if (Test-Path $constraintsFile) { Remove-Item $constraintsFile } # clearing costraionts file after it has been used
