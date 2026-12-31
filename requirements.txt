@@ -22,3 +22,6 @@ pywebview
 # llama-cpp-python is NOT listed here: setup.ps1 / setup.sh install it
 # separately, choosing the CPU or CUDA wheel based on GPU detection. Set
 # FORTIS_LLM_BACKEND=stub to run the app without it.
+
+# TODO - should pip be listed here (or installed in the bash setup), 
+# TODO - should venv be listed here
