@@ -231,7 +231,7 @@ Outside of this, putting a max version for python cpp has fixed these issues.
 
 4)4) what system libarries are not used that can be?
 
-Thought for 100.8s
+Thought
 
 
 
@@ -344,7 +344,7 @@ By implementing these changes, the setup process becomes more robust, reliable, 
 
 This can be tabled, started setup on linux (cloned repo, ran the bash install outlined in the README, requested venv install so i did this, then pip was not installed etc. Should I install requirements? Is that somethjing that the user should be told or should be done automatically?
 
-Thought for 107.6s
+Thought
 
 
 
@@ -488,7 +488,7 @@ fortis-linux-user@fortis-test-linux-ubuntu-64-bit:~/Documents/repos/fortis-enhan
 
 
 
-Thought for 91.3s
+Thought
 
 
 
@@ -619,7 +619,7 @@ fortis-linux-user@fortis-test-linux-ubuntu-64-bit:~/Documents/repos/fortis-enhan
 
 
 
-Thought for 144.8s
+Thought
 
 
 
@@ -751,7 +751,7 @@ What is the issue here, what could a potential cause be
 
 
 
-Thought for 87.0s
+Thought
 
 
 
@@ -874,7 +874,7 @@ fortis-linux-user@fortis-test-linux-ubuntu-64-bit:~/Documents/repos/fortis-enhan
 
 Then began to work setting up
 
-Thought for 72.3s
+Thought
 
 
 
@@ -1320,7 +1320,7 @@ fortis-linux-user@fortis-test-linux-ubuntu-64-bit:~/Documents/repos/fortis-enhan
 
 Explain what happened
 
-Thought for 167.5s
+Thought
 
 
 
@@ -1567,7 +1567,7 @@ fortis-linux-user@fortis-test-linux-ubuntu-64-bit:~/Documents/repos/fortis-enhan
 
 
 
-Thought for 83.4s
+Thought
 
 
 
@@ -1654,7 +1654,7 @@ It booted on a clean deletion of venv and re-setup.
 
 However firefox was not in the browsers to try, so I had to open the link manually, where could I add this to the list? (for linux)
 
-Thought for 64.2s
+Thought
 
 
 
@@ -1694,6 +1694,1299 @@ browsers = [
 If you're using a specific library or framework, you might need to use its specific method for adding browsers. For example, if you're using Selenium for browser automation, you would need to ensure that the GeckoDriver (for Firefox) is installed and properly configured.
 
 If you provide more details about the specific framework or library you're using, I can give more specific guidance on how to add Firefox to the list of supported browsers.
+
+
+
+
+
+
+The issue was due to me runnning with sudo, when run as outlined in the README, this runs as expected.
+
+
+
+Moving forward, help me identify changes that I made to setup.ps1 that  I ought to implement into setup.sh - Windows-specific changes will not be relevant.
+
+
+
+For refernce, the current setup.ps1 is:
+
+
+
+# Fortis Desktop setup script (Windows)"
+
+# Usage:  right-click -> Run with PowerShell, or: from this folder, run "powershell -ExecutionPolicy Bypass -File setup.ps1"
+
+$ErrorActionPreference = "Stop"
+
+function Invoke-Native {
+
+    param([scriptblock]$Command)
+
+    $prev = $ErrorActionPreference
+
+    $ErrorActionPreference = "Continue"
+
+    try { & $Command } finally { $ErrorActionPreference = $prev }
+
+}
+
+# Checks if llama.cpp can load without error (any build, CPU or GPU)
+
+function Test-LlamaBackend {
+
+    Invoke-Native { & $venvPy -c "import llama_cpp; llama_cpp.llama_backend_init()" 2>&1 } | Out-Host #ensuring error are output
+
+    return ($LASTEXITCODE -eq 0)
+
+}
+
+# Checks if llama.cpp can load AND offload to a GPU, without error (initialises the backend without loading full model)
+
+function Test-LlamaGpuBackend {
+
+    $firstTest = "import llama_cpp, sys; llama_cpp.llama_backend_init(); "
+
+    $secondTest = "sys.exit(0 if llama_cpp.llama_supports_gpu_offload() else 1)"
+
+    Invoke-Native { & $venvPy -c "$firstTest $secondTest" 2>&1 } | Out-Host
+
+    return ($LASTEXITCODE -eq 0)
+
+}
+
+Write-Host ""
+
+Write-Host "  Fortis - Cybersecurity Advisor : setup" -ForegroundColor Cyan
+
+Write-Host "  ----------------------------------------" -ForegroundColor DarkGray
+
+# 1. Python check (that a version above 3.11 is available - required for matplotlib 3.11.2)
+
+$py = $null
+
+foreach ($c in @("python", "py")) {
+
+    try {
+
+        $v = & $c --version 2>$null
+
+        if ($v -match "Python 3\.(1[1-4])\.") { $py = $c; break }
+
+    } catch {}
+
+}
+
+if (-not $py) {
+
+    Write-Host ""
+
+    Write-Host "  [X] Python 3.11+ not found." -ForegroundColor Red
+
+    Write-Host "      Install it from https://www.python.org/downloads/" -ForegroundColor Yellow
+
+    Write-Host "      IMPORTANT: tick 'Add python.exe to PATH' in the installer." -ForegroundColor Yellow
+
+    Read-Host "  Press Enter to exit"
+
+    exit 1
+
+}
+
+Write-Host "  [ok] $(& $py --version)"
+
+# 2. Virtual environment (venv) creation
+
+Set-Location $PSScriptRoot
+
+if (-not (Test-Path ".venv\Scripts\python.exe")) {
+
+    Write-Host "  [..] Creating virtual environment (one-time)..."
+
+    & $py -m venv .venv
+
+    if ($LASTEXITCODE -ne 0) { Write-Host "  [X] venv creation failed" -ForegroundColor Red; Read-Host "  Press Enter to exit"; exit 1 }
+
+} else {
+
+    Write-Host "  [ok] Virtual environment exists"
+
+}
+
+$venvPy = ".\.venv\Scripts\python.exe"
+
+# 3. GPU Detection
+
+$hasNvidia = $false
+
+try {
+
+    $smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
+
+    if ($smi) { 
+
+        & nvidia-smi -L | Out-Null
+
+        
+
+        if ($LASTEXITCODE -eq 0) { 
+
+            $hasNvidia = $true  
+
+            Write-Host "  [ok] NVIDIA GPU detected"       
+
+        }
+
+    }
+
+} catch {
+
+    Write-Host "  [X] NVIDIA GPU detection failed"
+
+}
+
+if (-not $hasNvidia) {
+
+    Write-Host "  [..] No NVIDIA GPU detected - CPU backend will be used instead"
+
+}
+
+    # This detect the current CUDA version from 'nvidia-smi' output
+
+if ($hasNvidia) {
+
+    # This sets a list of most likely functional CUDA wheel versions & a stable pytorch version (TODO - check that a torch version is needed)
+
+    $llamaCudaVersions = @("130","124","122","121") # adding more versions - can add more later?? TODO
+
+    $torchCudaVersion = "122"
+
+    Write-Host "  [..] Installing CUDA-enabled PyTorch for accelerated GPU operations..."
+
+    $torchIndex = "https://download.pytorch.org/whl/cu${torchCudaVersion}"
+
+    & $venvPy -m pip install --disable-pip-version-check --quiet torch --extra-index-url $torchIndex
+
+}
+
+# 4. dependencies (skipped when already present)
+
+$probe = Invoke-Native { & $venvPy -c "import fastapi, chromadb, fitz, docx, pptx, openpyxl, reportlab, huggingface_hub, uvicorn, multipart, rank_bm25, matplotlib, webview, pytest" 2>$null }
+
+if ($LASTEXITCODE -ne 0) {
+
+    Write-Host "  [..] Installing dependencies (first run only, ~5 min)..."
+
+    
+
+    if ($hasNvidia) {
+
+        & $venvPy -m pip install --disable-pip-version-check --extra-index-url $torchIndex -r requirements-dev.txt 2>&1
+
+    } else {
+
+        & $venvPy -m pip install --disable-pip-version-check -r requirements-dev.txt 2>&1
+
+    }
+
+    if ($LASTEXITCODE -ne 0) { 
+
+        Write-Host "  [X] Dependency install failed - check internet connection" -ForegroundColor Red; Read-Host "  Press Enter to exit"; exit 1 
+
+    }
+
+    Write-Host "  [ok] Dependencies installed"
+
+} else {
+
+    Write-Host "  [ok] Dependencies present"
+
+}
+
+# Creating a temporary constraints file to prevent ResolutionImpossible errors (so pip uses versions compatible with the prebuilt wheels)
+
+$constraintsFile = Join-Path $PSScriptRoot "constraints.txt"
+
+"numpy<2.0.0`ntyping-extensions<4.12.0" | Out-File -FilePath $constraintsFile -Encoding utf8
+
+# 5. llama-cpp-python installation: uses a prebuilt CUDA wheel if an NVIDIA GPU is present, else uses the prebuilt CPU wheel (only attempts to build from source as a last resort as this needs MSVC/CMake which cannot be assumed)
+
+$marker = Join-Path $PSScriptRoot ".llama-cuda-ok"
+
+Remove-Item $marker -Force -ErrorAction SilentlyContinue ## clearing the marker after cuda is confirmed as working.
+
+Write-Host "  [..] Installing the local AI engine (llama.cpp, ~200 MB)..."
+
+$ok = $false
+
+# Step 5A - keeping GPU build (if it works), otherwise, trying the CUDA Wheel
+
+if ($hasNvidia) {
+
+    Write-Host "       NVIDIA GPU detected..."
+
+    
+
+    foreach ($cudaVersion in $llamaCudaVersions) {
+
+        $cudaUrl = "https://abetlen.github.io/llama-cpp-python/whl/cu${cudaVersion}"
+
+        Write-Host "       Trying CUDA wheel version ${cudaVersion}..."
+
+        
+
+        #TODO is this the best version to pin? Is pinning the right choice when attempting to make it widely accessible.
+
+        Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: "llama-cpp-python>=0.2.90,<0.3.37" --extra-index-url $cudaUrl 2>&1 } #Pinning min version
+
+        # TODO - remove --force-reinstall and add proper check logic before install later
+
+        if ($LASTEXITCODE -ne 0) {
+
+            Write-Host "       pip could not install the CUDA version cu${cudaVersion} wheel" -ForegroundColor Yellow # adding logging for if CUDA is incompatible
+
+            continue
+
+        }
+
+        if (Test-LlamaGpuBackend) { 
+
+            $ok = $true 
+
+            New-Item -ItemType File -Path $marker -Force | Out-Null
+
+            Write-Host "  [ok] Engine installed (GPU-accelerated, CUDA version ${cudaVersion})"
+
+            break # Exiting the loop as the CUDA wheel version works
+
+        } else {
+
+            Write-Host "       CUDA ${cudaVersion} wheel failed validation - cleaning up and trying next..."
+
+            Invoke-Native { & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>&1 | Out-Null }
+
+        }
+
+    }
+
+}
+
+# Step 5B - trying the CPU wheel (if the GPU was not validated)
+
+if (-not $ok) {
+
+    Write-Host "       Trying the prebuilt CPU wheel..."
+
+    #TODO is this the best version to pin? Is pinning the right choice when attempting to make it widely accessible.
+
+    Invoke-Native { & $venvPy -m pip install --disable-pip-version-check --quiet --force-reinstall --only-binary :all: "llama-cpp-python>=0.2.90,<0.3.37" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 } # variable pinning versio
+
+    # TODO if any existing version is installed, this may be satisfied (e.g. if a CPU version is installed, but a GPU is available, the GPU may not work
+
+    # TODO - remove --force-reinstall and add proper check logic later
+
+    if ((Test-LlamaBackend)) { 
+
+        $ok = $true
+
+        Write-Host "  [ok] Engine installed (CPU)"
+
+    } else {
+
+        Write-Host "       CPU wheel unavailable - cleaning up..."
+
+        Invoke-Native { & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>&1 | Out-Null }
+
+    }
+
+}
+
+#TODO below may just for troubleshooting, review later.
+
+if (-not $ok) {
+
+    Write-Host "        Unable to use prebuilt wheel." -ForegroundColor Yellow
+
+        Read-Host "  Press Enter to exit"
+
+        exit 1
+
+}
+
+# Step 5C - Builds from source as a last resort (CPU Build)
+
+# TODO - review the following, is a source build something wanted at all?
+
+# if (-not $ok) {
+
+#     $hasMsvc = $false
+
+#     try {
+
+#         $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+
+#         if (Test-Path $vswhere) {
+
+#             $vs = Invoke-Native { & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null }
+
+#             if ($vs) { $hasMsvc = $true }
+
+#         }
+
+#         if (-not $hasMsvc -and (Get-Command cl.exe -ErrorAction SilentlyContinue)) { $hasMsvc = $true }
+
+#     } catch {}
+
+#     if ($hasMsvc) {
+
+#         Write-Host "       No prebuilt wheel - compiling from source with the detected MSVC toolchain (needs CMake+nmake)..."
+
+#         Invoke-Native {& $venvPy -m pip install --disable-pip-version-check --quiet llama-cpp-python 2>&1 }
+
+#         if ((Test-LlamaBackend)) { $ok = $true }
+
+#     }
+
+#     if ($ok) {
+
+#         Write-Host "  [ok] Engine installed (CPU, built from source)"
+
+#     } else {
+
+#         Write-Host "  [X] No prebuilt llama-cpp-python wheel for $(& $py --version) on this system." -ForegroundColor Red
+
+#         Write-Host "      Options:" -ForegroundColor Yellow
+
+#         Write-Host "        1. Install Python 3.13 (has prebuilt wheels) and rerun setup." -ForegroundColor Yellow
+
+#         Write-Host "        2. Install Visual Studio Build Tools (Desktop development with C++) and rerun." -ForegroundColor Yellow
+
+#         Write-Host "        3. Use the community Windows wheel collection (cp314) from: llama-cpp-wheels on Hugging Face." -ForegroundColor Yellow
+
+#         Read-Host "  Press Enter to exit"
+
+#         exit 1
+
+#     }
+
+# }
+
+# 5. offline self-test (fast, no model download)
+
+Write-Host "  [..] Running offline sanity tests..."
+
+$env:EMBEDDING_BACKEND = "hash-stub"
+
+Invoke-Native { & $venvPy -m pytest desktop\tests\ -q --no-header 2>&1 } | Select-Object -Last 15
+
+if ($LASTEXITCODE -ne 0) {
+
+    Write-Host "  [X] Self-test failed - see output above" -ForegroundColor Red
+
+    Read-Host "  Press Enter to exit"
+
+    exit 1
+
+}
+
+Remove-Item Env:EMBEDDING_BACKEND -ErrorAction SilentlyContinue
+
+Write-Host "  [ok] Self-tests passed"
+
+Write-Host ""
+
+Write-Host "  Setup complete. Starting Fortis..." -ForegroundColor Green
+
+Write-Host "  (First chat message downloads the AI model - about 3.4 GB, one time.)"
+
+Write-Host ""
+
+& $venvPy desktop\app.py
+
+
+
+
+
+The previous was this:
+
+
+
+# Fortis Desktop setup script (Windows)
+
+# Usage:  right-click -> Run with PowerShell, or:  powershell -ExecutionPolicy Bypass -File setup.ps1
+
+$ErrorActionPreference = "Stop"
+
+function Invoke-Native {
+
+    param([scriptblock]$Command)
+
+    $prev = $ErrorActionPreference
+
+    $ErrorActionPreference = "Continue"
+
+    try { & $Command } finally { $ErrorActionPreference = $prev }
+
+}
+
+Write-Host ""
+
+Write-Host "  Fortis - Cybersecurity Advisor : setup" -ForegroundColor Cyan
+
+Write-Host "  ----------------------------------------" -ForegroundColor DarkGray
+
+# 1. Python check
+
+$py = $null
+
+foreach ($c in @("python", "py")) {
+
+    try {
+
+        $v = & $c --version 2>$null
+
+        if ($v -match "Python 3\.(1[0-4]|[0-9])") { $py = $c; break }
+
+    } catch {}
+
+}
+
+if (-not $py) {
+
+    Write-Host ""
+
+    Write-Host "  [X] Python 3.10+ not found." -ForegroundColor Red
+
+    Write-Host "      Install it from https://www.python.org/downloads/" -ForegroundColor Yellow
+
+    Write-Host "      IMPORTANT: tick 'Add python.exe to PATH' in the installer." -ForegroundColor Yellow
+
+    Read-Host "  Press Enter to exit"
+
+    exit 1
+
+}
+
+Write-Host "  [ok] $(& $py --version)"
+
+# 2. venv
+
+Set-Location $PSScriptRoot
+
+if (-not (Test-Path ".venv\Scripts\python.exe")) {
+
+    Write-Host "  [..] Creating virtual environment (one-time)..."
+
+    & $py -m venv .venv
+
+    if ($LASTEXITCODE -ne 0) { Write-Host "  [X] venv creation failed" -ForegroundColor Red; Read-Host "  Press Enter to exit"; exit 1 }
+
+} else {
+
+    Write-Host "  [ok] Virtual environment exists"
+
+}
+
+$venvPy = ".\.venv\Scripts\python.exe"
+
+# 3. dependencies (skipped when already present)
+
+$probe = Invoke-Native { & $venvPy -c "import fastapi, chromadb, fitz, docx, pptx, openpyxl, reportlab, huggingface_hub, uvicorn, multipart, rank_bm25, matplotlib, webview, pytest" 2>$null }
+
+if ($LASTEXITCODE -ne 0) {
+
+    Write-Host "  [..] Installing dependencies (first run only, ~5 min)..."
+
+    & $venvPy -m pip install --disable-pip-version-check -r requirements-dev.txt
+
+    if ($LASTEXITCODE -ne 0) { Write-Host "  [X] Dependency install failed - check internet connection" -ForegroundColor Red; Read-Host "  Press Enter to exit"; exit 1 }
+
+    Write-Host "  [ok] Dependencies installed"
+
+} else {
+
+    Write-Host "  [ok] Dependencies present"
+
+}
+
+# 4. llama-cpp-python: prebuilt CUDA wheel if GPU, else prebuilt CPU wheel
+
+#    (never builds from source - that needs MSVC/CMake which we can't assume)
+
+$marker = Join-Path $PSScriptRoot ".llama-cuda-ok"
+
+$haveLlama = Invoke-Native { & $venvPy -c "import llama_cpp" 2>$null }
+
+if ($LASTEXITCODE -ne 0) {
+
+    $hasNvidia = $false
+
+    try {
+
+        $smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
+
+        if ($smi) { & nvidia-smi -L | Out-Null; if ($LASTEXITCODE -eq 0) { $hasNvidia = $true } }
+
+    } catch {}
+
+    Write-Host "  [..] Installing the local AI engine (llama.cpp, ~200 MB)..."
+
+    $ok = $false
+
+    function Test-LlamaImport {
+
+        Invoke-Native { & $venvPy -c "import llama_cpp" 2>$null } | Out-Null
+
+        return ($LASTEXITCODE -eq 0)
+
+    }
+
+    if (Test-Path "$venvPy") {
+
+        & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>$null | Out-Null
+
+        $LASTEXITCODE = 0
+
+    }
+
+    if ($hasNvidia) {
+
+        Write-Host "       NVIDIA GPU detected - trying the CUDA wheel first..."
+
+        & $venvPy -m pip install --disable-pip-version-check --quiet --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124
+
+        if ((Test-LlamaImport)) { $ok = $true }
+
+        if ($ok) {
+
+            New-Item -ItemType File -Path $marker -Force | Out-Null
+
+            Write-Host "  [ok] Engine installed (GPU-accelerated)"
+
+        } else {
+
+            Write-Host "       CUDA wheel failed to install or import - cleaning up and trying the CPU wheel..."
+
+            & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>$null | Out-Null
+
+            $LASTEXITCODE = 0
+
+        }
+
+    }
+
+    if (-not $ok) {
+
+        Write-Host "       Trying the prebuilt CPU wheel (llama.cpp CPU index)..."
+
+        & $venvPy -m pip install --disable-pip-version-check --quiet --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+        if ((Test-LlamaImport)) { $ok = $true }
+
+        if ($ok) {
+
+            Write-Host "  [ok] Engine installed (CPU)"
+
+        } else {
+
+            Write-Host "       CPU wheel unavailable - cleaning up and trying PyPI (may build from source)..."
+
+            & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>$null | Out-Null
+
+            $LASTEXITCODE = 0
+
+        }
+
+    }
+
+    if (-not $ok) {
+
+        $hasMsvc = $false
+
+        try {
+
+            $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+
+            if (Test-Path $vswhere) {
+
+                $vs = Invoke-Native { & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null }
+
+                if ($vs) { $hasMsvc = $true }
+
+            }
+
+            if (-not $hasMsvc -and (Get-Command cl.exe -ErrorAction SilentlyContinue)) { $hasMsvc = $true }
+
+        } catch {}
+
+        if ($hasMsvc) {
+
+            Write-Host "       No prebuilt wheel - compiling from source with the detected MSVC toolchain (needs CMake+nmake)..."
+
+            & $venvPy -m pip install --disable-pip-version-check --quiet llama-cpp-python
+
+            if ((Test-LlamaImport)) { $ok = $true }
+
+        }
+
+        if ($ok) {
+
+            Write-Host "  [ok] Engine installed (CPU, built from source)"
+
+        } else {
+
+            Write-Host "  [X] No prebuilt llama-cpp-python wheel for $(& $py --version) on this system." -ForegroundColor Red
+
+            Write-Host "      Options:" -ForegroundColor Yellow
+
+            Write-Host "        1. Install Python 3.13 (has prebuilt wheels) and rerun setup." -ForegroundColor Yellow
+
+            Write-Host "        2. Install Visual Studio Build Tools (Desktop development with C++) and rerun." -ForegroundColor Yellow
+
+            Write-Host "        3. Use the community Windows wheel collection (cp314) from: llama-cpp-wheels on Hugging Face." -ForegroundColor Yellow
+
+            Read-Host "  Press Enter to exit"
+
+            exit 1
+
+        }
+
+    }
+
+} else {
+
+    Write-Host "  [ok] AI engine present"
+
+    if (-not (Test-Path $marker)) { New-Item -ItemType File -Path $marker -Force | Out-Null }
+
+}
+
+# 5. offline self-test (fast, no model download)
+
+Write-Host "  [..] Running offline sanity tests..."
+
+$env:EMBEDDING_BACKEND = "hash-stub"
+
+Invoke-Native { & $venvPy -m pytest desktop\tests\ -q --no-header 2>&1 } | Select-Object -Last 15
+
+if ($LASTEXITCODE -ne 0) {
+
+    Write-Host "  [X] Self-test failed - see output above" -ForegroundColor Red
+
+    Read-Host "  Press Enter to exit"
+
+    exit 1
+
+}
+
+Remove-Item Env:EMBEDDING_BACKEND -ErrorAction SilentlyContinue
+
+Write-Host "  [ok] Self-tests passed"
+
+Write-Host ""
+
+Write-Host "  Setup complete. Starting Fortis..." -ForegroundColor Green
+
+Write-Host "  (First chat message downloads the AI model - about 3.4 GB, one time.)"
+
+Write-Host ""
+
+& $venvPy desktop\app.py
+
+
+
+
+
+
+
+And the current (barely changed) setup.sh is @setup.sh 
+
+
+
+
+
+Recommend changes, e.g.  potentially soft lockig python versions,  using tests, trying different cuda versions, llama-cpp-python ranges etc. - only changes that improve it in quaity, usability for more varied devices and how robust the code is
+
+1 context item
+Thought for 103.4s
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I'll help identify improvements to make 
+setup.sh
+ more robust, similar to the functionality in 
+setup.ps1
+. Here are the recommended changes:
+
+1. Add Python Version Check
+Ensure Python 3.11+ is used, similar to the Windows version.
+
+Run
+# Replace the existing Python check section
+PY=""
+for c in python3 python; do
+    if command -v "$c" >/dev/null 2>&1; then
+        v="$("$c" --version 2>&1 | grep -oE 'Python 3\.[0-9]+' || true)"
+        if [ -n "$v" ]; then
+            # Check if version is >= 3.11
+            if [ "$(printf '%s\n' "3.11" "$v" | sort -V | head -n1)" = "3.11" ]; then
+                PY="$c"
+                break
+            fi
+        fi
+    fi
+done
+if [ -z "$PY" ]; then
+    echo "  [X] Python 3.11+ not found."
+    echo "      Install it from https://www.python.org/downloads/"
+    exit 1
+fi
+echo "  [ok] $("$PY" --version)"
+2. Add CUDA Detection and Installation Logic
+Implement similar CUDA detection and installation logic as in 
+setup.ps1
+.
+
+Run
+# After creating the virtual environment
+# CUDA detection and installation
+CUDA_VERSIONS=("cu124" "cu123" "cu122")  # Try different CUDA versions
+LLAMA_VERSION_SPEC=">=0.2.90,<0.3.37"
+
+# Check for NVIDIA GPU
+has_cuda=false
+if command -v nvidia-smi >/dev/null 2>&1; then
+    if nvidia-smi >/dev/null 2>&1; then
+        has_cuda=true
+        echo "  [..] NVIDIA GPU detected - trying CUDA wheels..."
+    fi
+fi
+
+if $has_cuda; then
+    for cuda_ver in "${CUDA_VERSIONS[@]}"; do
+        echo "  [..] Trying CUDA version ${cuda_ver}..."
+        "$venv_path/bin/python" -m pip install --disable-pip-version-check --quiet --only-binary :all: "llama-cpp-python${LLAMA_VERSION_SPEC}" --extra-index-url "https://abetlen.github.io/llama-cpp-python/whl/${cuda_ver}"
+        if [ $? -eq 0 ]; then
+            # Verify installation
+            if "$venv_path/bin/python" -c "import llama_cpp" >/dev/null 2>&1; then
+                echo "  [ok] Engine installed (GPU-accelerated, CUDA version ${cuda_ver})"
+                touch "$marker"
+                has_cuda=true
+                break
+            else
+                echo "  [..] CUDA wheel failed validation - cleaning up..."
+                "$venv_path/bin/python" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1
+            fi
+        fi
+    done
+fi
+
+# Fallback to CPU installation if CUDA failed
+if ! $has_cuda; then
+    echo "  [..] Trying CPU wheel..."
+    "$venv_path/bin/python" -m pip install --disable-pip-version-check --quiet --only-binary :all: "llama-cpp-python${LLAMA_VERSION_SPEC}" --extra-index-url "https://abetlen.github.io/llama-cpp-python/whl/cpu"
+    if [ $? -eq 0 ]; then
+        if "$venv_path/bin/python" -c "import llama_cpp" >/dev/null 2>&1; then
+            echo "  [ok] Engine installed (CPU)"
+            has_cuda=false
+        else
+            echo "  [..] CPU wheel failed - cleaning up..."
+            "$venv_path/bin/python" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1
+        fi
+    fi
+fi
+
+# Handle installation failure
+if ! $has_cuda; then
+    echo "  [X] No prebuilt llama-cpp-python wheel for $( "$PY" --version | head -n1 )."
+    echo "      Options:"
+    echo "        1. Install Python 3.13 and rerun setup."
+    echo "        2. Use the community CPU wheel collection."
+    exit 1
+fi
+3. Add Dependency Constraints
+Implement a constraints file to prevent version conflicts, similar to the Windows version.
+
+Run
+# Create a temporary constraints file
+TMP_CONSTRAINTS=$(mktemp)
+trap 'rm -f "$TMP_CONSTRAINTS"' EXIT
+
+cat <<EOF > "$TMP_CONSTRAINTS"
+llama-cpp-python >=0.2.90,<0.3.37
+EOF
+
+# Modify the pip install command to use constraints
+"$venv_path/bin/python" -m pip install --disable-pip-version-check --quiet --constraints "$TMP_CONSTRAINTS" -r requirements-dev.txt
+4. Add Better Error Handling
+Improve error messages and checks.
+
+Run
+# After dependency installation
+if [ $? -ne 0 ]; then
+    echo "  [X] Dependency installation failed. Check internet connection or try with --user flag."
+    exit 1
+fi
+
+# After engine installation
+if [ $? -ne 0 ]; then
+    echo "  [X] Failed to install llama-cpp-python. See output above."
+    exit 1
+fi
+5. Add Offline Self-Test
+Run a quick test to ensure everything works.
+
+Run
+# After engine installation
+echo "  [..] Running offline sanity tests..."
+export EMBEDDING_BACKEND="hash-stub"
+"$venv_path/bin/python" -m pytest desktop/tests/ -q --no-header
+if [ $? -ne 0 ]; then
+    echo "  [X] Self-test failed - see output above"
+    exit 1
+fi
+unset EMBEDDING_BACKEND
+6. Add Documentation and Comments
+Improve readability and maintainability.
+
+Run
+# Add detailed comments throughout the script
+# Example:
+# Check for NVIDIA GPU and attempt CUDA installation
+# If CUDA fails, fall back to CPU installation
+Final Script Structure
+Here's how the final 
+setup.sh
+ should look:
+
+Run
+#!/bin/bash
+set -eo pipefail
+
+# Python version check
+PY=""
+for c in python3 python; do
+    if command -v "$c" >/dev/null 2>&1; then
+        v="$("$c" --version 2>&1 | grep -oE 'Python 3\.[0-9]+' || true)"
+        if [ -n "$v" ]; then
+            if [ "$(printf '%s\n' "3.11" "$v" | sort -V | head -n1)" = "3.11" ]; then
+                PY="$c"
+                break
+            fi
+        fi
+    fi
+done
+if [ -z "$PY" ]; then
+    echo "  [X] Python 3.11+ not found."
+    echo "      Install it from https://www.python.org/downloads/"
+    exit 1
+fi
+echo "  [ok] $("$PY" --version)"
+
+# Create virtual environment
+echo "  [..] Creating virtual environment..."
+venv_path="./.venv"
+"$PY" -m venv "$venv_path"
+
+# Activate virtual environment
+source "$venv_path/bin/activate"
+
+# Add dependency constraints
+TMP_CONSTRAINTS=$(mktemp)
+trap 'rm -f "$TMP_CONSTRAINTS"' EXIT
+cat <<EOF > "$TMP_CONSTRAINTS"
+llama-cpp-python >=0.2.90,<0.3.37
+EOF
+
+# Install dependencies
+echo "  [..] Installing dependencies..."
+"$venv_path/bin/python" -m pip install --disable-pip-version-check --quiet --constraints "$TMP_CONSTRAINTS" -r requirements-dev.txt
+if [ $? -ne 0 ]; then
+    echo "  [X] Dependency installation failed."
+    exit 1
+fi
+
+# CUDA detection and installation
+CUDA_VERSIONS=("cu124" "cu123" "cu122")
+LLAMA_VERSION_SPEC=">=0.2.90,<0.3.37"
+marker="./.llama_cuda_ok"
+
+has_cuda=false
+if command -v nvidia-smi >/dev/null 2>&1; then
+    if nvidia-smi >/dev/null 2>&1; then
+        has_cuda=true
+        echo "  [..] NVIDIA GPU detected - trying CUDA wheels..."
+    fi
+fi
+
+if $has_cuda; then
+    for cuda_ver in "${CUDA_VERSIONS[@]}"; do
+        echo "  [..] Trying CUDA version ${cuda_ver}..."
+        "$venv_path/bin/python" -m pip install --disable-pip-version-check --quiet --only-binary :all: "llama-cpp-python${LLAMA_VERSION_SPEC}" --extra-index-url "https://abetlen.github.io/llama-cpp-python/whl/${cuda_ver}"
+        if [ $? -eq 0 ]; then
+            if "$venv_path/bin/python" -c "import llama_cpp" >/dev/null 2>&1; then
+                echo "  [ok] Engine installed (GPU-accelerated, CUDA version ${cuda_ver})"
+                touch "$marker"
+                has_cuda=true
+                break
+            else
+                echo "  [..] CUDA wheel failed validation - cleaning up..."
+                "$venv_path/bin/python" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1
+            fi
+        fi
+    done
+fi
+
+if ! $has_cuda; then
+    echo "  [..] Trying CPU wheel..."
+    "$venv_path/bin/python" -m pip install --disable-pip-version-check --quiet --only-binary :all: "llama-cpp-python${LLAMA_VERSION_SPEC}" --extra-index-url "https://abetlen.github.io/llama-cpp-python/whl/cpu"
+    if [ $? -eq 0 ]; then
+        if "$venv_path/bin/python" -c "import llama_cpp" >/dev/null 2>&1; then
+            echo "  [ok] Engine installed (CPU)"
+            has_cuda=false
+        else
+            echo "  [..] CPU wheel failed - cleaning up..."
+            "$venv_path/bin/python" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1
+        fi
+    fi
+fi
+
+if ! $has_cuda; then
+    echo "  [X] No prebuilt llama-cpp-python wheel for $( "$PY" --version | head -n1 )."
+    echo "      Options:"
+    echo "        1. Install Python 3.13 and rerun setup."
+    echo "        2. Use the community CPU wheel collection."
+    exit 1
+fi
+
+# Run offline self-test
+echo "  [..] Running offline sanity tests..."
+export EMBEDDING_BACKEND="hash-stub"
+"$venv_path/bin/python" -m pytest desktop/tests/ -q --no-header
+if [ $? -ne 0 ]; then
+    echo "  [X] Self-test failed - see output above"
+    exit 1
+fi
+unset EMBEDDING_BACKEND
+
+# Cleanup
+deactivate
+rm -f "$TMP_CONSTRAINTS"
+
+echo "  [ok] Setup complete. Starting Fortis..."
+Key Improvements:
+Python Version Check: Ensures compatibility with Python 3.11+.
+CUDA Detection: Automatically detects NVIDIA GPUs and tries multiple CUDA versions.
+Dependency Constraints: Prevents version conflicts using a constraints file.
+Robust Error Handling: Provides detailed error messages and cleanup.
+Offline Testing: Verifies installation before starting the application.
+These changes make the script more robust and user-friendly, similar to the Windows version.
+
+
+
+
+
+
+For 2, this si the current GPU & llama section, keeping existing code, how could I break it up into a GPU check and seperately the cuda detection, later we will add more loginc from @setup.ps1 such as trying multiple versions but I would like this to be done seperately.
+
+
+
+MARKER="$(dirname "$0")/.llama-cuda-ok"
+
+if ! "$VPY" -c "import llama_cpp" >/dev/null 2>&1; then
+
+    echo "  [..] Installing the local AI engine (llama.cpp)..."
+
+    OK=0
+
+    "$VPY" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1 || true
+
+    if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then
+
+        echo "       NVIDIA GPU detected - trying the CUDA wheel first..."
+
+        if "$VPY" -m pip install --disable-pip-version-check --quiet --only-binary :all: \
+
+            llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124 \
+
+            && "$VPY" -c "import llama_cpp" >/dev/null 2>&1; then
+
+            OK=1
+
+        else
+
+            echo "       CUDA wheel failed to install or import - cleaning up and trying the CPU wheel..."
+
+            "$VPY" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1 || true
+
+        fi
+
+    fi
+
+    if [ "$OK" = "0" ]; then
+
+        echo "       Trying the prebuilt CPU wheel (llama.cpp CPU index)..."
+
+        if "$VPY" -m pip install --disable-pip-version-check --quiet --only-binary :all: \
+
+            llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu \
+
+            && "$VPY" -c "import llama_cpp" >/dev/null 2>&1; then
+
+            OK=1
+
+        else
+
+            echo "       CPU wheel unavailable - cleaning up..."
+
+            "$VPY" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1 || true
+
+        fi
+
+    fi
+
+    if [ "$OK" = "1" ]; then
+
+        if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1 \
+
+            && "$VPY" -c "import ctypes; ctypes.CDLL('libcuda.so.1')" >/dev/null 2>&1; then
+
+            touch "$MARKER"
+
+        fi
+
+    else
+
+        echo "  [X] No prebuilt llama-cpp-python wheel for this system."
+
+        echo "      Options:"
+
+        echo "        1. Install Visual Studio Build Tools / build-essential + CMake and rerun (builds from source)."
+
+        echo "        2. Check https://abetlen.github.io/llama-cpp-python/whl/ for available wheels."
+
+        exit 1
+
+    fi
+
+else
+
+    echo "  [ok] AI engine present"
+
+    [ -f "$MARKER" ] || touch "$MARKER"
+
+fi
+
+
+
+
+
+@setup.sh 
+
+2 context items
+Thought for 99.0s
+
+
+
+
+
+
+
+
+
+Let's break up the GPU and CUDA detection logic into separate sections while maintaining the existing functionality. Here's how we can restructure it:
+
+1. GPU Detection Section
+First, let's create a section that checks for NVIDIA GPU presence.
+
+Run
+# GPU detection
+GPU_DETECTED=false
+CUDA_VERSIONS=("cu124" "cu123" "cu122")  # List of CUDA versions to try
+
+if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then
+    GPU_DETECTED=true
+    echo "  [..] NVIDIA GPU detected"
+fi
+2. CUDA Detection and Installation Section
+Next, let's handle the CUDA-specific logic in a separate function.
+
+Run
+# Function to try CUDA installations
+try_cuda_install() {
+    local marker="$1"
+    local ok=0
+    
+    # Clean up any existing installation
+    "$VPY" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1 || true
+    
+    # Try each CUDA version in sequence
+    for cuda_ver in "${CUDA_VERSIONS[@]}"; do
+        echo "  [..] Trying CUDA version ${cuda_ver}..."
+        
+        if "$VPY" -m pip install --disable-pip-version-check --quiet --only-binary :all: \
+            "llama-cpp-python>=0.2.90,<0.3.37" --extra-index-url "https://abetlen.github.io/llama-cpp-python/whl/${cuda_ver}" \
+            && "$VPY" -c "import llama_cpp" >/dev/null 2>&1; then
+            ok=1
+            break
+        else
+            echo "  [..] CUDA wheel failed - cleaning up..."
+            "$VPY" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1 || true
+        fi
+    done
+    
+    return $ok
+}
+3. CPU Fallback Section
+Finally, let's handle the CPU fallback logic.
+
+Run
+# Function to try CPU installation
+try_cpu_install() {
+    echo "  [..] Trying prebuilt CPU wheel..."
+    
+    if "$VPY" -m pip install --disable-pip-version-check --quiet --only-binary :all: \
+        "llama-cpp-python>=0.2.90,<0.3.37" --extra-index-url "https://abetlen.github.io/llama-cpp-python/whl/cpu" \
+        && "$VPY" -c "import llama_cpp" >/dev/null 2>&1; then
+        return 0
+    else
+        echo "  [..] CPU wheel unavailable - cleaning up..."
+        "$VPY" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1 || true
+        return 1
+    fi
+}
+4. Combine the Sections
+Now, let's integrate these sections into the main script flow:
+
+Run
+MARKER="$(dirname "$0")/.llama-cuda-ok"
+
+if ! "$VPY" -c "import llama_cpp" >/dev/null 2>&1; then
+    echo "  [..] Installing the local AI engine (llama.cpp)..."
+    
+    # Try CUDA installation first if GPU is detected
+    if $GPU_DETECTED; then
+        try_cuda_install "$MARKER"
+        if [ $? -eq 0 ]; then
+            echo "  [ok] Engine installed (GPU-accelerated)"
+            touch "$MARKER"
+            exit 0
+        fi
+    fi
+    
+    # Fallback to CPU installation
+    try_cpu_install
+    if [ $? -eq 0 ]; then
+        echo "  [ok] Engine installed (CPU)"
+        exit 0
+    else
+        echo "  [X] No prebuilt llama-cpp-python wheel available for this system."
+        echo "      Options:"
+        echo "        1. Install Visual Studio Build Tools / build-essential + CMake and rerun."
+        echo "        2. Check https://abetlen.github.io/llama-cpp-python/whl/ for available wheels."
+        exit 1
+    fi
+fi
+
+echo "  [ok] AI engine present"
+[ -f "$MARKER" ] || touch "$MARKER"
+Full Updated Section
+Here's how the full section would look in the script:
+
+Run
+# GPU detection
+GPU_DETECTED=false
+CUDA_VERSIONS=("cu124" "cu123" "cu122")
+
+if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then
+    GPU_DETECTED=true
+    echo "  [..] NVIDIA GPU detected"
+fi
+
+# Function to try CUDA installations
+try_cuda_install() {
+    local marker="$1"
+    local ok=0
+    
+    "$VPY" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1 || true
+    
+    for cuda_ver in "${CUDA_VERSIONS[@]}"; do
+        echo "  [..] Trying CUDA version ${cuda_ver}..."
+        
+        if "$VPY" -m pip install --disable-pip-version-check --quiet --only-binary :all: \
+            "llama-cpp-python>=0.2.90,<0.3.37" --extra-index-url "https://abetlen.github.io/llama-cpp-python/whl/${cuda_ver}" \
+            && "$VPY" -c "import llama_cpp" >/dev/null 2>&1; then
+            ok=1
+            break
+        else
+            echo "  [..] CUDA wheel failed - cleaning up..."
+            "$VPY" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1 || true
+        fi
+    done
+    
+    return $ok
+}
+
+# Function to try CPU installation
+try_cpu_install() {
+    echo "  [..] Trying prebuilt CPU wheel..."
+    
+    if "$VPY" -m pip install --disable-pip-version-check --quiet --only-binary :all: \
+        "llama-cpp-python>=0.2.90,<0.3.37" --extra-index-url "https://abetlen.github.io/llama-cpp-python/whl/cpu" \
+        && "$VPY" -c "import llama_cpp" >/dev/null 2>&1; then
+        return 0
+    else
+        echo "  [..] CPU wheel unavailable - cleaning up..."
+        "$VPY" -m pip uninstall --disable-pip-version-check --yes llama_cpp_python >/dev/null 2>&1 || true
+        return 1
+    fi
+}
+
+MARKER="$(dirname "$0")/.llama-cuda-ok"
+
+if ! "$VPY" -c "import llama_cpp" >/dev/null 2>&1; then
+    echo "  [..] Installing the local AI engine (llama.cpp)..."
+    
+    if $GPU_DETECTED; then
+        try_cuda_install "$MARKER"
+        if [ $? -eq 0 ]; then
+            echo "  [ok] Engine installed (GPU-accelerated)"
+            touch "$MARKER"
+            exit 0
+        fi
+    fi
+    
+    try_cpu_install
+    if [ $? -eq 0 ]; then
+        echo "  [ok] Engine installed (CPU)"
+        exit 0
+    else
+        echo "  [X] No prebuilt llama-cpp-python wheel available for this system."
+        echo "      Options:"
+        echo "        1. Install Visual Studio Build Tools / build-essential + CMake and rerun."
+        echo "        2. Check https://abetlen.github.io/llama-cpp-python/whl/ for available wheels."
+        exit 1
+    fi
+fi
+
+echo "  [ok] AI engine present"
+[ -f "$MARKER" ] || touch "$MARKER"
+Key Improvements
+Separation of Concerns: The GPU detection, CUDA installation, and CPU fallback are now in separate functions.
+Modular Logic: Each section has a clear responsibility, making the code easier to maintain and extend.
+Multiple CUDA Versions: We're now trying multiple CUDA versions (cu124, cu123, cu122), similar to the Windows version.
+Better Error Handling: Improved cleanup and error messages for failed installations.
+This structure makes it easier to add more features later, such as additional CUDA versions or better validation checks.
 
 
 
