@@ -12,12 +12,18 @@ PY=""
 for c in python3 python; do
     if command -v "$c" >/dev/null 2>&1; then
         v="$("$c" --version 2>&1 | grep -oE 'Python 3\.[0-9]+' || true)"
-        if [ -n "$v" ]; then PY="$c"; break; fi
+        if [ -n "$v" ]; then 
+            # Checking that the Python version is over 3.11
+            if [ "$(printf '%s\n' "3.11" "$v" | sort -V | head -n1)" = "3.11" ]; then
+                PY="$c"
+                break
+            fi
+        fi
     fi
 done
 if [ -z "$PY" ]; then
-    echo "  [X] Python 3 not found. Install python3 (https://www.python.org/downloads/)"
-    echo "      or via brew: brew install python"
+    echo "  [X] Python 3.11+ not found."
+    echo "      Install it from https://www.python.org/downloads/)
     exit 1
 fi
 echo "  [ok] $("$PY" --version)"
