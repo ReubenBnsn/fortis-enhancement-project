@@ -7,7 +7,7 @@ echo ""
 echo "  Fortis - Cybersecurity Advisor : setup"
 echo "  ----------------------------------------"
 
-# 1. Python check
+# 1. Python 3.11+ check
 PY=""
 for c in python3 python; do
     if command -v "$c" >/dev/null 2>&1; then
@@ -23,12 +23,12 @@ for c in python3 python; do
 done
 if [ -z "$PY" ]; then
     echo "  [X] Python 3.11+ not found."
-    echo "      Install it from https://www.python.org/downloads/)
+    echo "      Install it from https://www.python.org/downloads/)"
     exit 1
 fi
 echo "  [ok] $("$PY" --version)"
 
-# 2. venv
+# 2. venv creation & validation
 cd "$(dirname "$0")"
 if [ ! -x ".venv/bin/python" ]; then
     echo "  [..] Creating virtual environment (one-time)..."
@@ -37,7 +37,7 @@ fi
 echo "  [ok] Virtual environment ready"
 VPY=".venv/bin/python"
 
-# 3. dependencies
+# 3. Installing & verifying dependencies
 if ! "$VPY" -c "import fastapi, chromadb, fitz, docx, pptx, openpyxl, reportlab, huggingface_hub, uvicorn, multipart, rank_bm25, matplotlib, webview, pytest" >/dev/null 2>&1; then
     echo "  [..] Installing dependencies (first run only, ~5 min)..."
     "$VPY" -m pip install --disable-pip-version-check -r requirements-dev.txt || {
@@ -49,7 +49,7 @@ else
     echo "  [ok] Dependencies present"
 fi
 
-# 4. llama-cpp-python
+# 4. Setup for llama-cpp-python
 #    Prebuilt wheels only, from the llama.cpp wheel indexes (PyPI has no
 #    wheels for this package - just the sdist). macOS on Apple Silicon and
 #    Linux get wheels from the CPU index; NVIDIA machines try CUDA first.
