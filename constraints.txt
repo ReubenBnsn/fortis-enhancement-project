@@ -1,3 +1,3 @@
-﻿llama-cpp-python<0.0.37
+﻿llama-cpp-python<0.3.37
 numpy<2.0.0
 typing-extensions<4.12.0
